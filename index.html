@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة الحسابات</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<style>
+  body { background:#f1f3f6; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+</style>
+</head>
+<body>
+<div class="container py-4" style="max-width:1000px">
+
+  <!-- تسجيل دخول الأدمن -->
+  <div id="loginBox" class="card shadow-sm mx-auto" style="max-width:420px">
+    <div class="card-body p-4">
+      <h5 class="mb-3"><i class="bi bi-shield-lock"></i> دخول المدير</h5>
+      <input id="aPass" type="password" class="form-control mb-3" placeholder="كلمة المرور" dir="ltr">
+      <button id="aLogin" class="btn btn-primary w-100">دخول</button>
+      <div id="aErr" class="text-danger small mt-2"></div>
+    </div>
+  </div>
+
+  <!-- اللوحة -->
+  <div id="panel" class="d-none">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="m-0"><i class="bi bi-people"></i> إدارة الحسابات</h4>
+      <button id="aLogout" class="btn btn-outline-secondary btn-sm">خروج</button>
+    </div>
+
+    <div id="panelErr" class="alert alert-danger small py-2 d-none"></div>
+
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-md-5">
+            <label class="form-label small">البريد الإلكتروني</label>
+            <input id="newEmail" type="email" class="form-control" dir="ltr" placeholder="user@example.com">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small">تاريخ الانتهاء</label>
+            <input id="newDate" type="date" class="form-control">
+          </div>
+          <div class="col-md-3">
+            <button id="addBtn" class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> إضافة</button>
+          </div>
+        </div>
+        <div id="addMsg" class="small mt-2"></div>
+      </div>
+    </div>
+
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>البريد</th><th>الانتهاء</th><th>الحالة</th><th>الجلسة</th><th class="text-center">إجراءات</th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- نافذة تعديل التاريخ -->
+<div class="modal fade" id="editModal" tabindex="-1">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title">تعديل تاريخ الانتهاء</h6></div>
+      <div class="modal-body">
+        <div id="editEmail" class="small text-muted mb-2" dir="ltr"></div>
+        <input id="editDate" type="date" class="form-control">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" data-bs-dismiss="modal">إلغاء</button>
+        <button id="saveEdit" class="btn btn-primary">حفظ</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+         onSnapshot, serverTimestamp, Timestamp }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAbaDNXqFU-Sqn2Bkt6lKpVK5HkPSiqdLE",
+  authDomain: "klia-90e67.firebaseapp.com",
+  projectId: "klia-90e67",
+  storageBucket: "klia-90e67.firebasestorage.app",
+  messagingSenderId: "336895341836",
+  appId: "1:336895341836:web:941e0fd57e5e51338a0529",
+  measurementId: "G-S2C5K7PS4S"
+};
+const app = initializeApp(firebaseConfig);
+const db  = getFirestore(app);
+
+const $ = id => document.getElementById(id);
+const idOf = e => e.trim().toLowerCase().replace(/\./g, '_');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const endOfDay = d => Timestamp.fromDate(new Date(d + 'T23:59:59'));
+const fmtDate = ts => ts ? ts.toDate().toLocaleDateString('en-GB') : '-';
+const toInput = ts => { const d = ts.toDate(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+
+let users = [], unsub = null, editId = null;
+const editModal = new bootstrap.Modal($('editModal'));
+
+function permHelp(err) {
+  if (err && err.code === 'permission-denied') {
+    return 'القواعد ترفض العملية. تأكد من لصق قواعد Firestore (allow read, write: if true) والضغط على Publish.';
+  }
+  return err ? (err.message || String(err)) : '';
+}
+function showPanelErr(t) { $('panelErr').textContent = t; $('panelErr').classList.toggle('d-none', !t); }
+
+/* ---------- دخول الأدمن بكلمة سر ---------- */
+const ADMIN_HASH = '4cf6829aa93728e8f3c97df913fb1bfa95fe5810e2933a05943f8312a98d9cf2';
+
+async function sha256(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+
+function openPanel() {
+  $('loginBox').classList.add('d-none');
+  $('panel').classList.remove('d-none');
+  if (unsub) unsub();
+  unsub = onSnapshot(collection(db, 'users'),
+    snap => { showPanelErr(''); users = snap.docs.map(d => ({ id: d.id, ...d.data() })); render(); },
+    err  => { console.error(err); showPanelErr(permHelp(err)); });
+}
+
+$('aLogin').onclick = async () => {
+  $('aErr').textContent = '';
+  if (await sha256($('aPass').value) === ADMIN_HASH) {
+    sessionStorage.setItem('adm', '1');
+    openPanel();
+  } else {
+    $('aErr').textContent = 'كلمة المرور غير صحيحة';
+  }
+};
+$('aPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('aLogin').click(); });
+$('aLogout').onclick = () => { sessionStorage.removeItem('adm'); location.reload(); };
+if (sessionStorage.getItem('adm') === '1') openPanel();
+
+/* ---------- العرض ---------- */
+function render() {
+  users.sort((a, b) => (a.email || '').localeCompare(b.email || ''));
+  const now = Date.now();
+  $('rows').innerHTML = users.map(u => {
+    const exp = u.expiryDate ? u.expiryDate.toMillis() : 0;
+    const expired = exp < now;
+    const online = u.sessionId && u.lastSeen && (now - u.lastSeen.toMillis() < 90000);
+    let status = '<span class="badge text-bg-success">فعّال</span>';
+    if (!u.isActive) status = '<span class="badge text-bg-secondary">موقوف</span>';
+    else if (expired) status = '<span class="badge text-bg-danger">منتهي</span>';
+    const sess = online
+      ? '<span class="dot bg-success"></span> متصل الآن'
+      : '<span class="dot bg-secondary"></span> غير متصل';
+    return `<tr>
+      <td dir="ltr" class="text-start">${esc(u.email)}</td>
+      <td>${fmtDate(u.expiryDate)}</td>
+      <td>${status}</td>
+      <td class="small">${sess}</td>
+      <td class="text-center text-nowrap">
+        <button class="btn btn-sm btn-outline-primary" data-act="edit" data-id="${u.id}" title="تعديل التاريخ"><i class="bi bi-calendar-event"></i></button>
+        <button class="btn btn-sm btn-outline-warning" data-act="toggle" data-id="${u.id}" title="تفعيل/إيقاف"><i class="bi bi-power"></i></button>
+        <button class="btn btn-sm btn-outline-secondary" data-act="reset" data-id="${u.id}" title="إنهاء الجلسة"><i class="bi bi-box-arrow-right"></i></button>
+        <button class="btn btn-sm btn-outline-danger" data-act="del" data-id="${u.id}" title="حذف"><i class="bi bi-trash"></i></button>
+      </td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="text-center text-muted py-4">لا توجد حسابات</td></tr>';
+}
+setInterval(() => { if (users.length) render(); }, 15000);
+
+/* ---------- إضافة ---------- */
+$('addBtn').onclick = async () => {
+  const email = $('newEmail').value.trim().toLowerCase();
+  const date = $('newDate').value;
+  const msg = $('addMsg');
+  if (!/^\S+@\S+\.\S+$/.test(email) || !date) { msg.className = 'small mt-2 text-danger'; msg.textContent = 'أدخل بريدًا صحيحًا وتاريخ انتهاء'; return; }
+  try {
+    const ref = doc(db, 'users', idOf(email));
+    if ((await getDoc(ref)).exists()) { msg.className = 'small mt-2 text-danger'; msg.textContent = 'هذا البريد موجود مسبقًا'; return; }
+    await setDoc(ref, { email, expiryDate: endOfDay(date), isActive: true, sessionId: '', lastSeen: null, createdAt: serverTimestamp() });
+    msg.className = 'small mt-2 text-success'; msg.textContent = 'تمت الإضافة';
+    $('newEmail').value = ''; $('newDate').value = '';
+  } catch (e) {
+    console.error(e);
+    msg.className = 'small mt-2 text-danger'; msg.textContent = 'فشلت الإضافة: ' + permHelp(e);
+  }
+};
+
+/* ---------- الإجراءات ---------- */
+$('rows').addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const u = users.find(x => x.id === btn.dataset.id); if (!u) return;
+  const ref = doc(db, 'users', u.id);
+  try {
+    switch (btn.dataset.act) {
+      case 'edit':
+        editId = u.id; $('editEmail').textContent = u.email;
+        $('editDate').value = u.expiryDate ? toInput(u.expiryDate) : '';
+        editModal.show(); break;
+      case 'toggle':
+        await updateDoc(ref, { isActive: !u.isActive }); break;
+      case 'reset':
+        if (confirm('إنهاء الجلسة الحالية لهذا الحساب؟')) await updateDoc(ref, { sessionId: '', lastSeen: null });
+        break;
+      case 'del':
+        if (confirm('حذف الحساب نهائيًا؟')) await deleteDoc(ref); break;
+    }
+  } catch (err) { alert('خطأ: ' + permHelp(err)); }
+});
+
+$('saveEdit').onclick = async () => {
+  const d = $('editDate').value; if (!d || !editId) return;
+  try { await updateDoc(doc(db, 'users', editId), { expiryDate: endOfDay(d) }); editModal.hide(); }
+  catch (err) { alert('خطأ: ' + permHelp(err)); }
+};
+</script>
+</body>
+</html>

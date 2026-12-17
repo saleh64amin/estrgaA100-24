@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حاسبة الحمية الغذائية</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/numeric/1.2.6/numeric.min.js"></script>
+<style>
+  #gate { position:fixed; inset:0; z-index:2000; background:linear-gradient(135deg,#0f172a,#1e293b);
+          display:flex; align-items:center; justify-content:center; padding:16px; }
+  #logoutBtn { position:fixed; bottom:16px; left:16px; z-index:1500; }
+
+<!-- أنماط تطبيق الحمية -->
+
+        :root { --primary: #2c3e50; --secondary: #27ae60; --accent: #e67e22; --bg: #f4f7f6; }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; padding: 15px; background: var(--bg); font-size: 12px; }
+        .container { max-width: 1550px; margin: auto; display: flex; flex-direction: column; gap: 30px; }
+        .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); border: 1px solid #d1d8e0; margin-bottom: 20px; }
+        .card h3 { color: var(--primary); margin-bottom: 15px; font-weight: bold; }
+
+        .needs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+        .need-item { display: flex; align-items: center; background: #fff; padding: 8px; border-radius: 8px; border: 1px solid #ced6e0; gap: 8px; font-size: 11px; }
+        .need-item.active { border-color: var(--secondary); background: #f0fff4; }
+        .need-item input[type="checkbox"] { cursor: pointer; }
+        .need-item input[type="number"] { width: 60px; padding: 4px; border: 1px solid #ced6e0; border-radius: 4px; }
+        .need-item label { cursor: pointer; margin: 0; }
+
+        .table-wrapper { 
+            overflow-x: auto; 
+            margin: 10px 0; 
+            border-radius: 8px; 
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            border: 1px solid #dee2e6;
+        }
+        table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 0;
+            font-size: 9px;
+            background: white;
+        }
+        th { 
+            background: #1a6b3a; 
+            color: white; 
+            padding: 4px 2px; 
+            font-size: 8px; 
+            border: 1px solid #145c30;
+            font-weight: bold;
+            text-align: center;
+        }
+        td { 
+            border: 1px solid #b2dfca; 
+            padding: 3px 1px; 
+            text-align: center; 
+            font-size: 8px;
+        }
+        tr:nth-child(even) td { background: #f0faf4; }
+        tr:nth-child(odd) td { background: #ffffff; }
+        .locked-row td { background: #fffbe6 !important; }
+        .lock-btn { cursor: pointer; font-size: 14px; border: none; background: none; padding: 0; }
+        .btn-solve { background: var(--secondary); color: white; width: 100%; padding: 12px; font-size: 14px; font-weight: bold; border-radius: 8px; cursor: pointer; border: none; margin-top: 10px; transition: background 0.3s; }
+        .btn-solve:hover { background: #229954; }
+        .total-row td { background: #d1f2eb !important; font-weight: bold; border: 1px solid #7dcea0; }
+        .req-row td { background: #eaf4ff !important; font-weight: bold; border: 1px solid #a9cce3; }
+        .diff-row td { background: #fdfefe !important; border: 1px solid #b2dfca; }
+        .diff-text { font-size: 9px; display: block; color: #666; }
+
+        .meal-section { 
+            background: white; 
+            border-radius: 12px; 
+            padding: 15px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1); 
+            border: 1px solid #d1d8e0;
+            margin-bottom: 20px;
+            page-break-inside: avoid;
+        }
+        .meal-section h3 {
+            color: var(--primary);
+            border-bottom: 3px solid var(--secondary);
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        /* ══════════════════════════════════════════
+           SEARCHABLE DROPDOWN STYLES
+        ══════════════════════════════════════════ */
+        .food-selector { 
+            display: flex; 
+            gap: 10px; 
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        /* Wrapper for the searchable combo */
+        .search-combo-wrapper {
+            flex: 1;
+            min-width: 220px;
+            position: relative;
+        }
+
+        .search-input-wrap {
+            display: flex;
+            border: 2px solid #ced6e0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #fff;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-input-wrap:focus-within {
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(39,174,96,0.15);
+        }
+
+        .search-icon {
+            padding: 8px 10px;
+            background: #f8fffe;
+            color: #27ae60;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            border-left: 1px solid #ced6e0;
+            flex-shrink: 0;
+        }
+
+        .search-food-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            padding: 8px 12px;
+            font-size: 12px;
+            background: transparent;
+            color: #2c3e50;
+            min-width: 0;
+        }
+        .search-food-input::placeholder {
+            color: #a0aab4;
+            font-size: 11px;
+        }
+
+        .clear-search-btn {
+            background: none;
+            border: none;
+            padding: 0 10px;
+            cursor: pointer;
+            color: #aaa;
+            font-size: 16px;
+            display: none;
+            align-items: center;
+            transition: color 0.15s;
+        }
+        .clear-search-btn:hover { color: #e74c3c; }
+        .clear-search-btn.visible { display: flex; }
+
+        /* Dropdown results list */
+        .search-dropdown {
+            position: absolute;
+            top: calc(100% + 4px);
+            right: 0;
+            left: 0;
+            background: white;
+            border: 2px solid var(--secondary);
+            border-radius: 10px;
+            max-height: 260px;
+            overflow-y: auto;
+            z-index: 9999;
+            display: none;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+        }
+        .search-dropdown.open { display: block; }
+
+        .search-dropdown::-webkit-scrollbar { width: 6px; }
+        .search-dropdown::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+        .search-dropdown::-webkit-scrollbar-thumb { background: #27ae60; border-radius: 3px; }
+
+        .dropdown-item-food {
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 11px;
+            color: #2c3e50;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background 0.12s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .dropdown-item-food:last-child { border-bottom: none; }
+        .dropdown-item-food:hover,
+        .dropdown-item-food.active-selection {
+            background: #eafaf1;
+            color: #1e8449;
+        }
+        .dropdown-item-food.selected-item {
+            background: #d5f5e3;
+            font-weight: bold;
+        }
+
+        /* Category headers inside dropdown */
+        .dropdown-category-header {
+            padding: 6px 14px 4px;
+            font-size: 10px;
+            font-weight: bold;
+            color: #c62828;
+            background: #fff8f8;
+            border-bottom: 1px solid #f9e0e0;
+            border-top: 1px solid #f9e0e0;
+            letter-spacing: 0.3px;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .dropdown-no-results {
+            padding: 14px;
+            text-align: center;
+            color: #999;
+            font-size: 11px;
+        }
+
+        /* Highlight matched text */
+        .match-highlight {
+            background: #fff176;
+            color: #e65100;
+            border-radius: 2px;
+            padding: 0 1px;
+            font-weight: bold;
+        }
+
+        /* Results count badge */
+        .results-count {
+            font-size: 10px;
+            color: #888;
+            padding: 5px 14px 4px;
+            background: #fafafa;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .results-count-badge {
+            background: var(--secondary);
+            color: white;
+            border-radius: 10px;
+            padding: 1px 7px;
+            font-size: 9px;
+            font-weight: bold;
+        }
+
+        /* Add button */
+        .food-selector .btn-add-food {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            white-space: nowrap;
+            align-self: flex-start;
+        }
+        .food-selector .btn-add-food:hover { background: #229954; transform: translateY(-1px); }
+        .food-selector .btn-add-food:active { transform: translateY(0); }
+
+        /* Regular food selector (for table 4) */
+        .food-selector select, 
+        .food-selector button {
+            flex: 1;
+            min-width: 150px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #ced6e0;
+            font-size: 12px;
+        }
+        .food-selector button {
+            background: var(--secondary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .food-selector button:hover { background: #229954; }
+        
+        .food-selector select option:disabled {
+            background-color: #ffebee;
+            color: #c62828;
+            font-weight: bold;
+        }
+        .food-selector select option {
+            background-color: white;
+            color: black;
+        }
+
+        .purity-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; }
+        .purity-card { border: 1px solid #ced6e0; border-radius: 8px; padding: 8px; background: #fafafa; }
+        .purity-card h4 { font-size: 11px; color: var(--primary); margin-bottom: 5px; border-bottom: 1px solid #eee; padding-bottom: 3px; }
+        .purity-row { display: flex; justify-content: space-between; align-items: center; padding: 2px 3px; font-size: 11px; border-radius: 4px; }
+        .purity-row.best { background: #eafaf1; font-weight: bold; color: #1e8449; }
+        .purity-row.assigned { background: #eaf4ff; font-weight: bold; color: #1a5276; border: 1px solid #aed6f1; }
+        .purity-bar-wrap { width: 50px; height: 6px; background: #dfe4ea; border-radius: 3px; overflow: hidden; display: inline-block; vertical-align: middle; margin: 0 3px; }
+        .purity-bar { height: 100%; background: var(--secondary); border-radius: 3px; }
+        .purity-pct { font-size: 10px; color: #555; width: 34px; text-align: left; }
+
+        .copy-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+        .btn-copy { 
+            background: #3498db; 
+            color: white; 
+            padding: 10px 15px; 
+            border: none; 
+            cursor: pointer; 
+            border-radius: 6px; 
+            font-size: 12px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .btn-copy:hover { background: #2980b9; }
+
+        @media (max-width: 1024px) {
+            .container { gap: 20px; }
+            body { padding: 10px; }
+            .meal-section { padding: 12px; }
+            table { font-size: 8px; }
+            th { padding: 3px 1px; font-size: 7px; }
+            td { padding: 2px 1px; font-size: 7px; }
+            .need-item { font-size: 10px; padding: 6px; }
+        }
+
+        @media (max-width: 768px) {
+            body { padding: 8px; }
+            .container { gap: 15px; }
+            .card, .meal-section { padding: 10px; margin-bottom: 12px; }
+            table { font-size: 7px; }
+            th { padding: 2px 1px; font-size: 6px; }
+            td { padding: 1px 0px; font-size: 6px; }
+            .food-selector { flex-direction: column; gap: 8px; }
+            .food-selector .btn-add-food,
+            .food-selector select, .food-selector button { min-width: 100%; }
+            .needs-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+            .copy-buttons { flex-direction: column; }
+            .btn-copy { width: 100%; }
+            .search-combo-wrapper { min-width: 100%; }
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 5px; }
+            .container { gap: 10px; }
+            .card, .meal-section { padding: 8px; margin-bottom: 8px; }
+            table { font-size: 6px; }
+            th { padding: 2px 1px; font-size: 5px; }
+            td { padding: 1px 0px; font-size: 5px; }
+            .needs-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+            .need-item { font-size: 9px; padding: 4px; }
+            .meal-section { margin-bottom: 20px; }
+        }
+    
+</style>
+</head>
+<body>
+
+<!-- شاشة الدخول -->
+<div id="gate">
+  <div class="card shadow-lg" style="width:100%;max-width:400px">
+    <div class="card-body p-4">
+      <h5 class="text-center mb-3">تسجيل الدخول</h5>
+      <label class="form-label small">البريد الإلكتروني</label>
+      <input id="email" type="email" class="form-control mb-3" dir="ltr" placeholder="user@example.com" autocomplete="email">
+      <button id="enterBtn" class="btn btn-primary w-100" disabled>
+        <span id="enterTxt">جارٍ التحميل...</span>
+      </button>
+      <div id="msg" class="alert alert-danger py-2 small mt-3 d-none mb-0"></div>
+    </div>
+  </div>
+</div>
+
+<!-- محتوى موقعك -->
+<div id="siteContent" class="d-none">
+  <button id="logoutBtn" class="btn btn-sm btn-dark">تسجيل الخروج</button>
+
+
+<div class="container">
+  <div class="card" style="background: linear-gradient(135deg, #66ea78 0%, #4ba259 100%); color: white; padding: 15px; text-align: center;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+            <h3 style="color: white; margin: 0;">🌐  لي دفعة 2026  رابعة تغذية فقط للمشروع وتغذية علاجية فقط    </h3>
+            <div style="display: flex; gap: 10px;">
+            </div>
+        </div>
+    </div>
+    <!-- LANGUAGE TOGGLE -->
+    <div class="card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; text-align: center;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+            <h3 style="color: white; margin: 0;">🌐  اختيار اللغة لي الاصناف بالجدول</h3>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="setLanguage('arabic')" id="btnArabic" style="padding: 10px 20px; background: white; color: #667eea; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">العربية 🇸🇦</button>
+                <button onclick="setLanguage('english')" id="btnEnglish" style="padding: 10px 20px; background: rgba(255,255,255,0.3); color: white; border: 2px solid white; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">English 🇺🇸</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MSN PRESETS TOGGLE -->
+    <div class="card" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 15px; text-align: center;">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+            <h3 style="color: white; margin: 0;">👥 اختيار الاحتياجات الغذائية</h3>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="setMSN('female')" id="btnFemale" style="padding: 10px 20px; background: rgba(255,255,255,0.3); color: white; border: 2px solid white; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">👩 Female MSN</button>
+                <button onclick="setMSN('male')" id="btnMale" style="padding: 10px 20px; background: rgba(255,255,255,0.3); color: white; border: 2px solid white; border-radius: 6px; font-weight: bold; cursor: pointer; font-size: 14px;">👨 Male MSN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 1: NEEDS INPUT -->
+    <div class="card">
+        <h3>🎯 الخطوة 1: حدد العناصر المستهدفة والاحتياجات اليومية</h3>
+        <div class="needs-grid" id="needsInputs"></div>
+    </div>
+
+    <!-- MEAL TABLES: THREE PERIODS (with search) -->
+    <section class="meal-section">
+        <h3>📊 الجدول الأول: اليوم الاول</h3>
+        <div class="food-selector">
+            <div class="search-combo-wrapper" id="searchWrapper1"></div>
+            <button class="btn-add-food" onclick="addSelectedFood(1)">➕ إضافة</button>
+        </div>
+        <div class="table-wrapper">
+            <table id="mealTable1">
+                <thead><tr id="tableHeader1"></tr></thead>
+                <tbody id="mealBody1"></tbody>
+                <tfoot id="mealFoot1"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <section class="meal-section">
+        <h3>📊 الجدول الثاني: اليوم الثاني</h3>
+        <div class="food-selector">
+            <div class="search-combo-wrapper" id="searchWrapper2"></div>
+            <button class="btn-add-food" onclick="addSelectedFood(2)">➕ إضافة</button>
+        </div>
+        <div class="table-wrapper">
+            <table id="mealTable2">
+                <thead><tr id="tableHeader2"></tr></thead>
+                <tbody id="mealBody2"></tbody>
+                <tfoot id="mealFoot2"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <section class="meal-section">
+        <h3>📊 الجدول الثالث: اليوم الثالث</h3>
+        <div class="food-selector">
+            <div class="search-combo-wrapper" id="searchWrapper3"></div>
+            <button class="btn-add-food" onclick="addSelectedFood(3)">➕ إضافة</button>
+        </div>
+        <div class="table-wrapper">
+            <table id="mealTable3">
+                <thead><tr id="tableHeader3"></tr></thead>
+                <tbody id="mealBody3"></tbody>
+                <tfoot id="mealFoot3"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <!-- CUSTOM ITEM FORM -->
+    <div class="card">
+        <h3>➕ إضافة صنف جديد (لكل 100 غرام)</h3>
+        <div class="mb-3">
+            <input type="text" id="customItemName" placeholder="اسم الصنف" class="form-control" style="max-width: 300px;">
+        </div>
+        <div id="customNutrientInputs"></div>
+    </div>
+
+    <!-- SUMMARY TABLE -->
+    <section class="meal-section">
+        <h3>📈 الجدول الرابع: متوسط الثلاث ايام (العناصر المدخلة ÷ 3)</h3>
+        <div class="food-selector">
+            <select id="foodSelect4"></select>
+            <button onclick="addSelectedFood(4)">➕ إضافة</button>
+        </div>
+        <div class="table-wrapper">
+            <table id="summaryTable">
+                <thead><tr id="summaryHeader"></tr></thead>
+                <tbody id="summaryBody"></tbody>
+                <tfoot id="summaryFoot"></tfoot>
+            </table>
+        </div>
+    </section>
+
+    <!-- COPY TO WORD SECTION -->
+    <div class="card">
+        <h3>📋 نسخ الجداول</h3>
+        <div class="copy-buttons">
+            <button onclick="copyTableToWord(1)" class="btn-copy">📋 الجدول الأول</button>
+            <button onclick="copyTableToWord(2)" class="btn-copy">📋 الجدول الثاني</button>
+            <button onclick="copyTableToWord(3)" class="btn-copy">📋 الجدول الثالث</button>
+            <button onclick="copyTableToWord(4)" class="btn-copy">📋 الجدول الرابع</button>
+            <button onclick="copyAllTablesToWord()" class="btn-copy" style="background:#e67e22;">📋 نسخ الجميع بمسافات</button>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+const TARGET_ID = "ID-10759821BE683395";
+
+(async function() {
+    if (localStorage.getItem('__sys_blocked') === 'true' || document.cookie.includes('is_blocked=1')) {
+        destroyPage();
+    }
+
+    async function generateFingerprint() {
+        const data = [
+            screen.width, screen.height, screen.colorDepth,
+            window.devicePixelRatio, navigator.hardwareConcurrency,
+            navigator.deviceMemory, navigator.platform,
+            Intl.DateTimeFormat().resolvedOptions().timeZone
+        ];
+        const rawString = data.join('|');
+        const msgUint8 = new TextEncoder().encode(rawString);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        return "ID-" + hashHex.substring(0, 16).toUpperCase();
+    }
+
+    function destroyPage() {
+        document.documentElement.innerHTML = "";
+        document.write("<title>Access Denied</title><div style='color:red; font-family:sans-serif; text-align:center; margin-top:20%;'><h1>403 - Forbidden</h1><p>تم حظر الوصول لهذا الجهاز نهائياً.</p></div>");
+        window.stop();
+        throw new Error("Blocked Access");
+    }
+
+    try {
+        const currentID = await generateFingerprint();
+        if (currentID === TARGET_ID) {
+            localStorage.setItem('__sys_blocked', 'true');
+            document.cookie = "is_blocked=1; expires=Fri, 31 Dec 9999 23:59:59 GMT; path=/";
+            destroyPage();
+        }
+    } catch (e) {}
+})();
+
+const BLOCKED_IDS = ["ID-10759821BE683395"];
+
+(async function () {
+    async function getStableFingerprint() {
+        const data = [
+            screen.width, screen.height, screen.colorDepth,
+            window.devicePixelRatio, navigator.hardwareConcurrency,
+            navigator.deviceMemory, navigator.platform,
+            Intl.DateTimeFormat().resolvedOptions().timeZone
+        ];
+        const rawString = data.join('|');
+        const msgUint8 = new TextEncoder().encode(rawString);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgUint8);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashHex = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        return "ID-" + hashHex.substring(0, 16).toUpperCase();
+    }
+
+    try {
+        const currentDeviceId = await getStableFingerprint();
+        if (BLOCKED_IDS.includes(currentDeviceId)) {
+            console.error("Access Denied: You are blocked! " + currentDeviceId);
+            document.documentElement.innerHTML = "";
+            document.body.innerHTML = "<h1>403 Forbidden</h1><p>Access denied for this device.</p>";
+            document.documentElement.remove();
+            window.stop();
+        } else {
+            console.log("Access Granted. ID: " + currentDeviceId);
+        }
+    } catch (e) {
+        console.error("Security system error.");
+    }
+})();
+
+
+// ══════════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════════
+const nutrients = [
+    { key:'energy',     label:'طاقة',     unit:'سعر', factor:200  },
+    { key:'protein',    label:'بروتين',   unit:'جم',  factor:10   },
+    { key:'fat',        label:'دهون',     unit:'جم',  factor:7    },
+    { key:'carbs',      label:'كارب',     unit:'جم',  factor:25   },
+    { key:'sodium',     label:'صوديوم',   unit:'مجم', factor:1000 },
+    { key:'potassium',  label:'بوتاسيوم', unit:'مجم', factor:1000 },
+    { key:'calcium',    label:'كالسيوم',  unit:'مجم', factor:1000 },
+    { key:'phosphorus', label:'فوسفور',   unit:'مجم', factor:1000 },
+    { key:'magnesium',  label:'مغنيسيوم', unit:'مجم', factor:1000 },
+    { key:'iron',       label:'حديد',     unit:'مجم', factor:2    },
+    { key:'zinc',       label:'زنك',      unit:'مجم', factor:1    },
+    { key:'copper',     label:'نحاس',     unit:'مجم', factor:1    },
+    { key:'vitA',       label:'vit A',    unit:'ميك', factor:100  },
+    { key:'vitC',       label:'vit C',    unit:'مجم', factor:10   },
+    { key:'vitB1',      label:'B1',       unit:'مجم', factor:1    },
+    { key:'vitB2',      label:'B2',       unit:'مجم', factor:1    },
+    { key:'fiber',      label:'fiber',    unit:'جم',  factor:1    }
+];
+
+const foodRepo = [
+    { name: "BARLEY PRODUCTS", name2: "منتجات الشعير", layer: "none" },
+{ name: "1. Barley, grains", name2: "شعير، حبوب", energy:335, protein:10.7, fat:1.5, carbs:69.6, sodium:55, potassium:299, calcium:104, phosphorus:184, magnesium:26, iron:4.63, zinc:2.25, copper:0.41, vitA:0, vitC:0, vitB1:0.30, vitB2:0.11, fiber:6.5, water:8.8, refuse:0, ash:2.9 },
+{ name: "CORN PRODUCTS", name2: "منتجات الذرة", layer: "none" },
+{ name: "2. Corn, grains (white)", name2: "ذرة، حبوب (بيضاء)", energy:364, protein:10.2, fat:4.0, carbs:71.9, sodium:8, potassium:125, calcium:27, phosphorus:254, magnesium:25, iron:2.42, zinc:1.70, copper:0.21, vitA:0, vitC:0, vitB1:0.37, vitB2:0.12, fiber:1.9, water:10.7, refuse:0, ash:1.3 },
+{ name: "3. Corn, grains (yellow)", name2: "ذرة، حبوب (صفراء)", energy:368, protein:12.7, fat:5.5, carbs:67.0, sodium:10, potassium:161, calcium:26, phosphorus:239, magnesium:30, iron:2.60, zinc:1.50, copper:0.19, vitA:120, vitC:0, vitB1:0.39, vitB2:0.11, fiber:2.9, water:10.1, refuse:0, ash:1.8 },
+{ name: "4. Corn, flakes", name2: "رقائق الذرة", energy:373, protein:6.2, fat:2.1, carbs:82.3, sodium:464, potassium:139, calcium:15, phosphorus:44, magnesium:11, iron:1.40, zinc:1.00, copper:0.23, vitA:0, vitC:0, vitB1:0.50, vitB2:0.09, fiber:2.0, water:5.0, refuse:0, ash:2.4 },
+{ name: "5. Corn, flour", name2: "دقيق ذرة", energy:359, protein:8.9, fat:2.5, carbs:75.2, sodium:6, potassium:95, calcium:22, phosphorus:183, magnesium:20, iron:2.30, zinc:1.05, copper:0.19, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:1.0, water:11.1, refuse:0, ash:1.3 },
+{ name: "6. Corn, kernels, canned", name2: "حبوب ذرة، معلب", energy:100, protein:2.8, fat:0.9, carbs:20.1, sodium:301, potassium:82, calcium:5, phosphorus:65, magnesium:0, iron:0.65, zinc:0.50, copper:0.05, vitA:25, vitC:7, vitB1:0.03, vitB2:0.04, fiber:0.8, water:74.5, refuse:0, ash:0.9 },
+{ name: "7. Corn, kernels on cob, grilled", name2: "ذرة مشوية على الكوز", energy:161, protein:4.0, fat:1.0, carbs:34.1, sodium:4, potassium:69, calcium:7, phosphorus:0, magnesium:0, iron:1.02, zinc:1.20, copper:0.14, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:3.0, water:56.9, refuse:39, ash:1.0 },
+{ name: "8. Corn, popped", name2: "فشار", energy:451, protein:9.1, fat:16.7, carbs:66.0, sodium:706, potassium:158, calcium:20, phosphorus:293, magnesium:0, iron:1.80, zinc:1.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.5, water:1.8, refuse:0, ash:3.9 },
+{ name: "9. Corn, puffed", name2: "ذرة منتفخة", energy:503, protein:7.8, fat:25.7, carbs:60.1, sodium:687, potassium:190, calcium:32, phosphorus:231, magnesium:0, iron:2.00, zinc:1.30, copper:0, vitA:30, vitC:0, vitB1:0, vitB2:0, fiber:1.5, water:2.7, refuse:0, ash:2.2 },
+{ name: "10. Corn, starch", name2: "نشا ذرة", energy:380, protein:0.2, fat:0.1, carbs:94.5, sodium:5, potassium:7, calcium:0, phosphorus:30, magnesium:0, iron:0.00, zinc:0.00, copper:0.00, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:5.0, refuse:0, ash:0.2 },
+{ name: "PASTA PRODUCTS", name2: "منتجات المعكرونة", layer: "none" },
+{ name: "11. Macaroni", name2: "مكرونة", energy:361, protein:12.0, fat:1.1, carbs:75.8, sodium:10, potassium:176, calcium:35, phosphorus:128, magnesium:22, iron:1.40, zinc:1.65, copper:0.16, vitA:0, vitC:0, vitB1:0.17, vitB2:0.05, fiber:0.4, water:9.9, refuse:0, ash:0.8 },
+{ name: "12. Macaroni/tomato, cooked", name2: "مكرونة بالطماطم مطبوخة", energy:169, protein:5.0, fat:3.0, carbs:30.5, sodium:288, potassium:95, calcium:15, phosphorus:66, magnesium:0, iron:0.70, zinc:0.56, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:59.3, refuse:0, ash:1.5 },
+{ name: "13. Macaroni/tomato/meat, cooked", name2: "مكرونة بالطماطم واللحم مطبوخة", energy:175, protein:6.8, fat:5.6, carbs:24.4, sodium:342, potassium:184, calcium:30, phosphorus:130, magnesium:0, iron:1.10, zinc:1.05, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:61.0, refuse:0, ash:1.6 },
+{ name: "14. Noodles, fried", name2: "نودلز مقلية", energy:218, protein:5.1, fat:6.0, carbs:36.0, sodium:250, potassium:88, calcium:18, phosphorus:42, magnesium:0, iron:0.60, zinc:0.70, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:52.0, refuse:0, ash:0.6 },
+{ name: "RICE PRODUCTS", name2: "منتجات الأرز", layer: "none" },
+{ name: "15. Rice, grains (long)", name2: "أرز، حبوب (طويل)", energy:357, protein:8.7, fat:0.8, carbs:78.7, sodium:13, potassium:108, calcium:22, phosphorus:108, magnesium:15, iron:0.77, zinc:1.30, copper:0.23, vitA:0, vitC:0, vitB1:0.09, vitB2:0.04, fiber:0.3, water:11.2, refuse:0, ash:0.3 },
+{ name: "16. Rice, grains (short)", name2: "أرز، حبوب (قصير)", energy:351, protein:7.3, fat:0.7, carbs:78.8, sodium:11, potassium:93, calcium:30, phosphorus:98, magnesium:23, iron:0.69, zinc:1.05, copper:0.31, vitA:0, vitC:0, vitB1:0.10, vitB2:0.03, fiber:0.3, water:12.5, refuse:0, ash:0.4 },
+{ name: "17. Rice, flour", name2: "دقيق أرز", energy:354, protein:7.3, fat:0.5, carbs:80.0, sodium:13, potassium:80, calcium:18, phosphorus:106, magnesium:10, iron:0.80, zinc:0.76, copper:0.20, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:11.6, refuse:0, ash:0.3 },
+{ name: "18. Rice, fried", name2: "أرز مقلي", energy:214, protein:3.6, fat:3.9, carbs:41.1, sodium:278, potassium:67, calcium:7, phosphorus:43, magnesium:0, iron:0.25, zinc:0.43, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:49.8, refuse:0, ash:1.3 },
+{ name: "19. Rice, fried with noodles", name2: "أرز مقلي مع نودلز", energy:219, protein:3.5, fat:4.5, carbs:41.1, sodium:299, potassium:75, calcium:18, phosphorus:52, magnesium:0, iron:0.70, zinc:0.45, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:49.4, refuse:0, ash:1.2 },
+{ name: "20. Rice, fried with onions", name2: "أرز مقلي مع بصل", energy:203, protein:3.1, fat:4.6, carbs:37.2, sodium:283, potassium:42, calcium:15, phosphorus:62, magnesium:0, iron:1.00, zinc:0.80, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:53.7, refuse:0, ash:0.8 },
+{ name: "21. Rice, fortified-baby food", name2: "أرز مدعم - أغذية أطفال", energy:420, protein:16.2, fat:10.0, carbs:66.4, sodium:170, potassium:780, calcium:555, phosphorus:460, magnesium:13, iron:7.00, zinc:2.20, copper:0, vitA:375, vitC:40, vitB1:0.60, vitB2:0.40, fiber:0.5, water:4.0, refuse:0, ash:2.9 },
+{ name: "22. Rice (Koshari)", name2: "أرز كشري", energy:172, protein:6.5, fat:5.2, carbs:24.7, sodium:324, potassium:228, calcium:10, phosphorus:32, magnesium:0, iron:1.40, zinc:1.30, copper:0.20, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.1, water:61.0, refuse:0, ash:1.5 },
+{ name: "23. Rice (Koshari), market", name2: "أرز كشري، جاهز", energy:157, protein:4.5, fat:3.7, carbs:26.3, sodium:401, potassium:185, calcium:8, phosphorus:27, magnesium:0, iron:0.82, zinc:1.11, copper:0.12, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:63.0, refuse:0, ash:1.6 },
+{ name: "24. Rice, pudding with milk", name2: "أرز بالحليب", energy:129, protein:3.3, fat:2.6, carbs:23.1, sodium:25, potassium:125, calcium:58, phosphorus:0, magnesium:0, iron:0.05, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:70.0, refuse:0, ash:0.5 },
+{ name: "25. Rice, puffed/crisp", name2: "أرز منتفخ", energy:379, protein:9.0, fat:0.7, carbs:84.2, sodium:115, potassium:141, calcium:14, phosphorus:105, magnesium:13, iron:1.01, zinc:0.98, copper:0.23, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:5.0, refuse:0, ash:0.8 },
+{ name: "26. Semolina", name2: "سميد", energy:360, protein:12.0, fat:1.8, carbs:74.0, sodium:5, potassium:208, calcium:26, phosphorus:114, magnesium:10, iron:2.02, zinc:1.90, copper:0.15, vitA:0, vitC:0, vitB1:0.20, vitB2:0.10, fiber:0.4, water:11.0, refuse:0, ash:0.8 },
+{ name: "WHEAT PRODUCTS", name2: "منتجات القمح", layer: "none" },
+{ name: "27. Sorghum, grains", name2: "ذرة رفيعة، حبوب", energy:366, protein:10.9, fat:3.6, carbs:72.6, sodium:10, potassium:131, calcium:40, phosphorus:250, magnesium:23, iron:4.40, zinc:3.06, copper:0.41, vitA:0, vitC:0, vitB1:0.21, vitB2:0.10, fiber:2.2, water:8.9, refuse:0, ash:1.8 },
+{ name: "28. Wheat, bran", name2: "نخالة قمح", energy:313, protein:14.4, fat:3.9, carbs:55, sodium:60, potassium:1251, calcium:91, phosphorus:997, magnesium:0, iron:10.5, zinc:8, copper:0.95, vitA:0, vitC:0, vitB1:0.75, vitB2:0.30, fiber:10, water:10.2, refuse:0, ash:6.5 },
+{ name: "29. Wheat, grains", name2: "قمح، حبوب", energy:344, protein:12.0, fat:1.6, carbs:70.3, sodium:10, potassium:315, calcium:35, phosphorus:412, magnesium:88, iron:3.10, zinc:2.90, copper:0.33, vitA:0, vitC:0, vitB1:0.61, vitB2:0.12, fiber:2.4, water:12.1, refuse:0, ash:1.6 },
+{ name: "30. Wheat, grains (Belila, canned)", name2: "قمح، بلية معلب", energy:95, protein:2.4, fat:0.6, carbs:20.0, sodium:72, potassium:79, calcium:15, phosphorus:0, magnesium:12, iron:0.87, zinc:0.48, copper:0.05, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:75.9, refuse:0, ash:0.5 },
+{ name: "31. Wheat, flour (brown)", name2: "دقيق قمح (أسمر)", energy:350, protein:11.8, fat:1.3, carbs:72.7, sodium:8, potassium:265, calcium:28, phosphorus:118, magnesium:27, iron:2.60, zinc:1.82, copper:0.30, vitA:0, vitC:0, vitB1:0.50, vitB2:0.11, fiber:1.1, water:12.1, refuse:0, ash:1.0 },
+{ name: "32. Wheat, flour (white)", name2: "دقيق قمح (أبيض)", energy:354, protein:10.0, fat:1.0, carbs:76.3, sodium:6, potassium:120, calcium:18, phosphorus:92, magnesium:22, iron:0.85, zinc:1.50, copper:0.13, vitA:0, vitC:0, vitB1:0.11, vitB2:0.05, fiber:0.4, water:11.8, refuse:0, ash:0.5 },
+{ name: "33. Wheat, fortified-baby food", name2: "قمح مدعم - أغذية أطفال", energy:413, protein:17.0, fat:10.0, carbs:63.8, sodium:135, potassium:850, calcium:550, phosphorus:460, magnesium:0, iron:8.25, zinc:2.50, copper:0, vitA:375, vitC:40, vitB1:0.50, vitB2:0.50, fiber:2.2, water:3.5, refuse:0, ash:3.5 },
+{ name: "34. Wheat, Koskos plain", name2: "كسكس عادي", energy:213, protein:5.8, fat:0.7, carbs:45.8, sodium:4, potassium:62, calcium:17, phosphorus:0, magnesium:0, iron:0.41, zinc:0.60, copper:0.05, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:47.0, refuse:0, ash:0.4 },
+{ name: "35. Wheat, Koskos sweet", name2: "كسكس حلو", energy:283, protein:5.8, fat:9.8, carbs:42.9, sodium:7, potassium:65, calcium:15, phosphorus:92, magnesium:0, iron:0.40, zinc:0.58, copper:0.06, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:40.6, refuse:0, ash:0.4 },
+{ name: "36. Wheat, parboiled (Burghul)", name2: "برغل", energy:352, protein:12.5, fat:1.8, carbs:71.4, sodium:37, potassium:350, calcium:43, phosphorus:405, magnesium:66, iron:3.20, zinc:4.20, copper:0.31, vitA:0, vitC:0, vitB1:0.35, vitB2:0.14, fiber:1.0, water:11.8, refuse:0, ash:1.5 },
+{ name: "37. Wheat, rubbed (Fereek)", name2: "فريك", energy:351, protein:11.6, fat:1.7, carbs:72.4, sodium:22, potassium:300, calcium:41, phosphorus:320, magnesium:56, iron:3.00, zinc:3.50, copper:0.30, vitA:0, vitC:0, vitB1:0.57, vitB2:0.12, fiber:2.1, water:10.8, refuse:0, ash:1.4 },
+{ name: "38. Wheat, rubbed, cooked", name2: "فريك مطبوخ", energy:199, protein:5.3, fat:4.0, carbs:35.4, sodium:309, potassium:115, calcium:15, phosphorus:120, magnesium:0, iron:1.40, zinc:1.60, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:53.5, refuse:0, ash:0.8 },
+{ name: "39. Wheat, rubbed/meat, cooked", name2: "فريك باللحم مطبوخ", energy:213, protein:7.8, fat:6.4, carbs:31.0, sodium:354, potassium:154, calcium:35, phosphorus:188, magnesium:0, iron:2.07, zinc:1.87, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:53.0, refuse:0, ash:1.2 },
+{ name: "BAKERY PRODUCTS", name2: "منتجات المخابز", layer: "none" },
+{ name: "1. Biscuit, chocolate coat", name2: "بسكويت مغطى بالشوكولاتة", energy:517, protein:10.5, fat:27.5, carbs:56.8, sodium:200, potassium:235, calcium:110, phosphorus:0, magnesium:0, iron:1.95, zinc:0.78, copper:0, vitA:0, vitC:0, vitB1:0.04, vitB2:0.13, fiber:1.0, water:2.7, refuse:0, ash:1.5 },
+{ name: "2. Biscuit, cream fill", name2: "بسكويت محشو كريمة", energy:509, protein:7.3, fat:25.0, carbs:63.6, sodium:130, potassium:135, calcium:62, phosphorus:168, magnesium:0, iron:1.60, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0.14, vitB2:0.15, fiber:0.6, water:2.6, refuse:0, ash:0.9 },
+{ name: "3. Biscuit, date fill", name2: "بسكويت محشو تمر", energy:453, protein:6.4, fat:15.8, carbs:71.2, sodium:167, potassium:246, calcium:85, phosphorus:0, magnesium:8, iron:2.85, zinc:0.53, copper:0.15, vitA:0, vitC:0, vitB1:0.20, vitB2:0.18, fiber:1.0, water:4.5, refuse:0, ash:1.1 },
+{ name: "4. Biscuit, digestive", name2: "بسكويت دايجستيف", energy:468, protein:7.5, fat:20.0, carbs:64.6, sodium:500, potassium:200, calcium:78, phosphorus:0, magnesium:32, iron:3.20, zinc:0.70, copper:0.20, vitA:0, vitC:0, vitB1:0.15, vitB2:0.09, fiber:3.0, water:3.0, refuse:0, ash:1.9 },
+{ name: "5. Biscuit, nice", name2: "بسكويت نايس", energy:454, protein:9.8, fat:15.0, carbs:70.0, sodium:162, potassium:137, calcium:120, phosphorus:155, magnesium:0, iron:1.86, zinc:0.77, copper:0, vitA:0, vitC:0, vitB1:0.10, vitB2:0.03, fiber:0.9, water:3.1, refuse:0, ash:1.2 },
+{ name: "6. Biscuit, plain", name2: "بسكويت سادة", energy:438, protein:9.6, fat:11.8, carbs:73.3, sodium:129, potassium:140, calcium:109, phosphorus:173, magnesium:0, iron:2.00, zinc:0.70, copper:0, vitA:0, vitC:0, vitB1:0.08, vitB2:0.05, fiber:0.8, water:3.5, refuse:0, ash:1.0 },
+{ name: "7. Biscuit, plain (Fe-fortified)", name2: "بسكويت سادة (مدعم بالحديد)", energy:440, protein:9.4, fat:12.0, carbs:73.5, sodium:127, potassium:135, calcium:114, phosphorus:182, magnesium:0, iron:4.60, zinc:0.80, copper:0.22, vitA:0, vitC:0, vitB1:0.07, vitB2:0.03, fiber:0.8, water:3.3, refuse:0, ash:1.0 },
+{ name: "8. Biscuit, salted", name2: "بسكويت مالح", energy:438, protein:10.1, fat:13.7, carbs:68.6, sodium:869, potassium:123, calcium:25, phosphorus:123, magnesium:0, iron:1.41, zinc:1.00, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:3.9, refuse:0, ash:3.4 },
+{ name: "9. Biscuit, salted (pretzel)", name2: "بسكويت مالح (بريتزل)", energy:398, protein:9.8, fat:3.0, carbs:82.9, sodium:765, potassium:138, calcium:27, phosphorus:123, magnesium:0, iron:1.50, zinc:1.10, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:2.0, refuse:0, ash:2.0 },
+{ name: "10. Biscuit, wafers chocolate coat", name2: "بسكويت ويفر مغطى بالشوكولاتة", energy:535, protein:6.4, fat:29.8, carbs:60.4, sodium:180, potassium:160, calcium:103, phosphorus:0, magnesium:0, iron:2.10, zinc:0.60, copper:0, vitA:0, vitC:0, vitB1:0.10, vitB2:0.12, fiber:0.6, water:1.9, refuse:0, ash:0.9 },
+{ name: "11. Biscuit, wafers cream fill", name2: "بسكويت ويفر محشو كريمة", energy:515, protein:6.3, fat:25.4, carbs:65.2, sodium:93, potassium:150, calcium:45, phosphorus:83, magnesium:0, iron:1.50, zinc:0.51, copper:0.16, vitA:0, vitC:0, vitB1:0.09, vitB2:0.08, fiber:0.6, water:2.0, refuse:0, ash:0.5 },
+{ name: "12. Bread, Baladi", name2: "خبز بلدي", energy:254, protein:8.8, fat:1.0, carbs:52.5, sodium:338, potassium:236, calcium:42, phosphorus:134, magnesium:14, iron:2.89, zinc:1.75, copper:0.14, vitA:0, vitC:0, vitB1:0.29, vitB2:0.10, fiber:1.3, water:35.3, refuse:0, ash:1.1 },
+{ name: "13. Bread, Baladi (wheat/corn)", name2: "خبز بلدي (قمح/ذرة)", energy:256, protein:9.0, fat:1.3, carbs:52.0, sodium:369, potassium:208, calcium:47, phosphorus:197, magnesium:13, iron:3.00, zinc:2.00, copper:0.19, vitA:0, vitC:0, vitB1:0.31, vitB2:0.12, fiber:1.4, water:35.1, refuse:0, ash:1.2 },
+{ name: "14. Bread, bran dry (sin)", name2: "خبز نخالة جاف", energy:369, protein:12.3, fat:2.1, carbs:75.2, sodium:449, potassium:430, calcium:42, phosphorus:0, magnesium:0, iron:4.50, zinc:2.90, copper:0.40, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:3.3, water:5.0, refuse:0, ash:2.1 },
+{ name: "15. Bread, buns with sesame", name2: "خبز رول بالسمسم", energy:273, protein:12.5, fat:3.0, carbs:49.0, sodium:330, potassium:0, calcium:60, phosphorus:0, magnesium:0, iron:2.10, zinc:0.85, copper:0.52, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.1, water:32.8, refuse:0, ash:1.6 },
+{ name: "16. Bread, corn/wheat (1:1)", name2: "خبز ذرة/قمح (1:1)", energy:355, protein:9.9, fat:2.5, carbs:73.2, sodium:452, potassium:0, calcium:53, phosphorus:0, magnesium:0, iron:2.40, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0.29, vitB2:0.12, fiber:1.1, water:12.0, refuse:0, ash:1.3 },
+{ name: "17. Bread, corn/wheat (1:2)", name2: "خبز ذرة/قمح (1:2)", energy:360, protein:10.1, fat:2.8, carbs:73.7, sodium:483, potassium:234, calcium:65, phosphorus:147, magnesium:19, iron:3.20, zinc:1.80, copper:0.18, vitA:0, vitC:0, vitB1:0.28, vitB2:0.12, fiber:1.9, water:10.0, refuse:0, ash:1.5 },
+{ name: "18. Bread, corn/wheat (2:1)", name2: "خبز ذرة/قمح (2:1)", energy:351, protein:9.8, fat:2.9, carbs:71.3, sodium:474, potassium:0, calcium:55, phosphorus:0, magnesium:0, iron:2.50, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0.28, vitB2:0.11, fiber:2.0, water:12.5, refuse:0, ash:1.5 },
+{ name: "19. Bread, crumb", name2: "فتات خبز", energy:356, protein:10.3, fat:2.0, carbs:74.2, sodium:501, potassium:200, calcium:76, phosphorus:115, magnesium:15, iron:2.00, zinc:1.53, copper:0.38, vitA:0, vitC:0, vitB1:0.20, vitB2:0.12, fiber:2.0, water:9.7, refuse:0, ash:1.8 },
+{ name: "20. Bread, French", name2: "خبز فرنساوي", energy:285, protein:8.7, fat:1.0, carbs:60.3, sodium:296, potassium:125, calcium:14, phosphorus:94, magnesium:18, iron:0.70, zinc:1.10, copper:0.12, vitA:0, vitC:0, vitB1:0.10, vitB2:0.05, fiber:0.3, water:28.8, refuse:0, ash:0.9 },
+{ name: "21. Bread, Lebanese", name2: "خبز لبناني", energy:311, protein:9.2, fat:0.7, carbs:66.9, sodium:307, potassium:104, calcium:15, phosphorus:85, magnesium:17, iron:0.72, zinc:1.20, copper:0.10, vitA:0, vitC:0, vitB1:0.11, vitB2:0.05, fiber:0.3, water:22.0, refuse:0, ash:0.9 },
+{ name: "22. Bread, Lebanese (brown)", name2: "خبز لبناني (أسمر)", energy:293, protein:9.4, fat:2.1, carbs:59.1, sodium:336, potassium:186, calcium:27, phosphorus:0, magnesium:0, iron:3.94, zinc:2.00, copper:0.44, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.5, water:25.8, refuse:0, ash:1.1 },
+{ name: "23. Bread, Shami", name2: "خبز شامي", energy:292, protein:8.6, fat:0.9, carbs:62.3, sodium:350, potassium:120, calcium:16, phosphorus:82, magnesium:16, iron:0.70, zinc:1.00, copper:0.10, vitA:0, vitC:0, vitB1:0.10, vitB2:0.05, fiber:0.2, water:27.2, refuse:0, ash:0.8 },
+{ name: "24. Bread, Shamsy", name2: "خبز شمسي", energy:259, protein:9.2, fat:1.1, carbs:53.1, sodium:375, potassium:175, calcium:44, phosphorus:120, magnesium:14, iron:2.10, zinc:1.90, copper:0.10, vitA:0, vitC:0, vitB1:0.27, vitB2:0.11, fiber:0.6, water:35.0, refuse:0, ash:1.0 },
+{ name: "25. Bread, sliced (brown toast)", name2: "خبز توست أسمر", energy:257, protein:8.9, fat:1.9, carbs:51.1, sodium:405, potassium:201, calcium:49, phosphorus:185, magnesium:18, iron:2.86, zinc:1.10, copper:0.59, vitA:0, vitC:0, vitB1:0.20, vitB2:0.08, fiber:2.4, water:34.5, refuse:0, ash:1.2 },
+{ name: "26. Bread, sliced (white toast)", name2: "خبز توست أبيض", energy:270, protein:8.4, fat:1.5, carbs:55.6, sodium:400, potassium:152, calcium:30, phosphorus:0, magnesium:0, iron:1.00, zinc:0.90, copper:0, vitA:0, vitC:0, vitB1:0.18, vitB2:0.05, fiber:0.5, water:33.0, refuse:0, ash:1.0 },
+{ name: "27. Bread, sticks with sesame", name2: "عصاية خبز بالسمسم", energy:379, protein:11.7, fat:2.9, carbs:76.5, sodium:410, potassium:203, calcium:79, phosphorus:0, magnesium:0, iron:2.15, zinc:1.99, copper:0.42, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.3, water:6.1, refuse:0, ash:1.5 },
+{ name: "28. Bread, sticks (Fayesh)", name2: "عيش فيش", energy:398, protein:12.0, fat:7.5, carbs:70.6, sodium:188, potassium:150, calcium:85, phosphorus:0, magnesium:0, iron:3.80, zinc:1.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:8.1, refuse:0, ash:0.9 },
+{ name: "29. Cakes, cup", name2: "كيك كب كيك", energy:379, protein:7.0, fat:18.4, carbs:46.3, sodium:350, potassium:83, calcium:58, phosphorus:100, magnesium:0, iron:0.50, zinc:0, copper:0, vitA:53, vitC:0, vitB1:0.02, vitB2:0.08, fiber:0.3, water:26.8, refuse:0, ash:1.2 },
+{ name: "30. Cakes, sponge", name2: "كيك إسفنجي", energy:290, protein:7.5, fat:4.2, carbs:55.6, sodium:159, potassium:90, calcium:25, phosphorus:120, magnesium:0, iron:1.19, zinc:1.04, copper:0, vitA:93, vitC:0, vitB1:0.10, vitB2:0.12, fiber:0.2, water:32.0, refuse:0, ash:0.5 },
+{ name: "31. Flaky pastry", name2: "عجينة جلاش", energy:476, protein:5.5, fat:34.0, carbs:37.1, sodium:372, potassium:201, calcium:90, phosphorus:200, magnesium:14, iron:1.05, zinc:0.80, copper:0.20, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:22.0, refuse:0, ash:1.1 },
+{ name: "32. Pie, date (school)", name2: "فطيرة تمر (مدرسية)", energy:361, protein:9.5, fat:10.9, carbs:56.1, sodium:285, potassium:297, calcium:59, phosphorus:0, magnesium:0, iron:2.11, zinc:0.18, copper:0, vitA:32, vitC:8, vitB1:0, vitB2:0, fiber:1.3, water:21.0, refuse:0, ash:1.2 },
+{ name: "33. Pie, Fiteer, Meshaltet", name2: "فطير مشلتت", energy:402, protein:6.7, fat:30.0, carbs:26.2, sodium:300, potassium:0, calcium:25, phosphorus:0, magnesium:0, iron:0.40, zinc:0.45, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:35.5, refuse:0, ash:1.1 },
+{ name: "34. Pie, Fiteer, market", name2: "فطير جاهز", energy:341, protein:7.6, fat:12.0, carbs:50.7, sodium:256, potassium:0, calcium:15, phosphorus:0, magnesium:0, iron:0.60, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.4, water:28.6, refuse:0, ash:0.7 },
+{ name: "35. Pie, Rucak with meat", name2: "فطيرة رقاق باللحم", energy:279, protein:8.5, fat:18.6, carbs:19.4, sodium:422, potassium:102, calcium:72, phosphorus:75, magnesium:0, iron:1.20, zinc:0.64, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:51.4, refuse:0, ash:1.1 },
+{ name: "36. Pizza, cheese topping", name2: "بيتزا بالجبن", energy:243, protein:12.0, fat:9.9, carbs:26.5, sodium:583, potassium:124, calcium:231, phosphorus:0, magnesium:0, iron:1.20, zinc:1.60, copper:0.10, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:48.5, refuse:0, ash:2.1 },
+{ name: "37. Pizza, meat/sausage topping", name2: "بيتزا باللحم/السجق", energy:267, protein:13.4, fat:9.3, carbs:32.4, sodium:598, potassium:157, calcium:160, phosphorus:0, magnesium:0, iron:1.50, zinc:1.10, copper:0.12, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:41.5, refuse:0, ash:2.4 },
+{ name: "38. Pizza, seafood topping", name2: "بيتزا بالمأكولات البحرية", energy:252, protein:10.0, fat:8.0, carbs:35.1, sodium:498, potassium:130, calcium:201, phosphorus:0, magnesium:0, iron:1.15, zinc:0.99, copper:0.19, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:44.0, refuse:0, ash:2.1 },
+{ name: "39. Pizza, vegetarian", name2: "بيتزا نباتي", energy:230, protein:5.9, fat:7.1, carbs:35.6, sodium:476, potassium:192, calcium:154, phosphorus:0, magnesium:0, iron:1.15, zinc:0.95, copper:0.80, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:47.8, refuse:0, ash:2.6 },
+{ name: "40. Sandwiches, cheese white", name2: "ساندوتش جبن أبيض", energy:180, protein:7.5, fat:4.0, carbs:28.5, sodium:496, potassium:190, calcium:196, phosphorus:0, magnesium:17, iron:1.10, zinc:1.10, copper:0.04, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:57.0, refuse:0, ash:2.0 },
+{ name: "41. Sandwiches, cheese yellow", name2: "ساندوتش جبن أصفر", energy:262, protein:10.5, fat:7.0, carbs:39.3, sodium:684, potassium:183, calcium:202, phosphorus:0, magnesium:20, iron:0.99, zinc:1.30, copper:0.01, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:40.0, refuse:0, ash:2.0 },
+{ name: "42. Sandwiches, fried brain", name2: "ساندوتش مخ مقلي", energy:232, protein:10.1, fat:11.5, carbs:21.9, sodium:403, potassium:286, calcium:63, phosphorus:0, magnesium:21, iron:2.16, zinc:0.87, copper:0.21, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:55.0, refuse:0, ash:1.2 },
+{ name: "43. Sandwiches, fried chicken", name2: "ساندوتش فراخ مقلية", energy:259, protein:9.6, fat:10.0, carbs:32.7, sodium:590, potassium:280, calcium:20, phosphorus:0, magnesium:29, iron:1.93, zinc:1.00, copper:0.20, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:45.0, refuse:0, ash:1.7 },
+{ name: "44. Sandwiches, fried eggplant", name2: "ساندوتش بتنجان مقلي", energy:123, protein:4.0, fat:5.5, carbs:31.9, sodium:615, potassium:386, calcium:27, phosphorus:0, magnesium:12, iron:1.35, zinc:0.96, copper:0.06, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:56.0, refuse:0, ash:1.8 },
+{ name: "45. Sandwiches, fried liver", name2: "ساندوتش كبدة مقلية", energy:238, protein:14.4, fat:6.8, carbs:29.7, sodium:599, potassium:270, calcium:53, phosphorus:0, magnesium:50, iron:5.60, zinc:2.30, copper:1.87, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:46.7, refuse:0, ash:1.8 },
+{ name: "46. Sandwiches, fried shrimp", name2: "ساندوتش جمبري مقلي", energy:252, protein:10.2, fat:10.5, carbs:29.1, sodium:525, potassium:285, calcium:54, phosphorus:0, magnesium:27, iron:2.82, zinc:1.10, copper:0.19, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:47.5, refuse:0, ash:2.0 },
+{ name: "47. Sandwiches, fried Taamia", name2: "ساندوتش طعمية", energy:205, protein:6.1, fat:5.8, carbs:32.2, sodium:587, potassium:273, calcium:33, phosphorus:0, magnesium:30, iron:2.60, zinc:1.36, copper:0.14, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.3, water:53.0, refuse:0, ash:1.6 },
+{ name: "48. Sandwiches, grilled chicken", name2: "ساندوتش فراخ مشوية", energy:223, protein:11.4, fat:8.0, carbs:26.4, sodium:522, potassium:316, calcium:28, phosphorus:0, magnesium:34, iron:1.83, zinc:1.40, copper:0.15, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:51.5, refuse:0, ash:1.8 },
+{ name: "49. Sandwiches, grilled Kofta", name2: "ساندوتش كفتة مشوية", energy:224, protein:12.0, fat:7.5, carbs:27.2, sodium:491, potassium:226, calcium:23, phosphorus:0, magnesium:30, iron:2.86, zinc:1.03, copper:0.18, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:50.9, refuse:0, ash:1.8 },
+{ name: "50. Sandwiches, hamburger", name2: "ساندوتش همبرجر", energy:216, protein:8.8, fat:7.5, carbs:28.4, sodium:689, potassium:307, calcium:38, phosphorus:0, magnesium:24, iron:2.00, zinc:1.63, copper:0.11, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:52.8, refuse:0, ash:1.7 },
+{ name: "51. Sandwiches, hotdog", name2: "ساندوتش هوت دوج", energy:221, protein:8.8, fat:6.5, carbs:31.9, sodium:615, potassium:250, calcium:20, phosphorus:0, magnesium:31, iron:1.58, zinc:1.00, copper:0.21, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:50.2, refuse:0, ash:2.1 },
+{ name: "52. Sandwiches, shawerma meat", name2: "ساندوتش شاورما لحم", energy:220, protein:10.7, fat:7.0, carbs:28.6, sodium:698, potassium:273, calcium:46, phosphorus:0, magnesium:32, iron:2.90, zinc:1.91, copper:0.33, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:51.1, refuse:0, ash:1.9 },
+{ name: "53. Sandwiches, stewed Foul", name2: "ساندوتش فول مدمس", energy:173, protein:5.0, fat:2.2, carbs:33.3, sodium:669, potassium:300, calcium:43, phosphorus:0, magnesium:29, iron:2.05, zinc:1.24, copper:0.12, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.5, water:56.2, refuse:0, ash:1.8 },
+{ name: "TUBERS", name2: "درنات", layer: "none" },
+{ name: "1. Chufa tuber (Hab-alaziz)", name2: "حب العزيز", energy:413, protein:5.7, fat:16.2, carbs:61.1, sodium:51, potassium:0, calcium:27, phosphorus:0, magnesium:0, iron:5.80, zinc:2.19, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:9.3, water:5.3, refuse:0, ash:2.4 },
+{ name: "2. Chufa tuber, wet", name2: "حب العزيز رطب", energy:278, protein:4.0, fat:9.3, carbs:44.6, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:3.50, zinc:1.32, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:5.0, water:35.6, refuse:0, ash:1.5 },
+{ name: "3. Colocasia", name2: "قلقاس", energy:77, protein:2.1, fat:0.2, carbs:16.6, sodium:14, potassium:495, calcium:62, phosphorus:60, magnesium:13, iron:1.00, zinc:0.50, copper:0.08, vitA:11, vitC:6, vitB1:0.15, vitB2:0.05, fiber:0.8, water:79.1, refuse:23, ash:1.2 },
+{ name: "4. Colocasia, cooked", name2: "قلقاس مطبوخ", energy:91, protein:2.5, fat:4.4, carbs:10.3, sodium:375, potassium:340, calcium:58, phosphorus:64, magnesium:0, iron:1.00, zinc:0.32, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:81.0, refuse:0, ash:1.5 },
+{ name: "5. Potatoes", name2: "بطاطس", energy:73, protein:1.6, fat:0.1, carbs:16.4, sodium:8, potassium:420, calcium:7, phosphorus:46, magnesium:16, iron:0.60, zinc:0.32, copper:0.15, vitA:2, vitC:18.00, vitB1:0.09, vitB2:0.04, fiber:0.6, water:80.5, refuse:11, ash:0.8 },
+{ name: "6. Potatoes, chips", name2: "بطاطس شيبسي", energy:557, protein:5.5, fat:37.5, carbs:49.4, sodium:654, potassium:1100, calcium:37, phosphorus:143, magnesium:53, iron:1.70, zinc:0.90, copper:0.25, vitA:0, vitC:0.00, vitB1:0.21, vitB2:0.05, fiber:1.6, water:1.5, refuse:0, ash:4.5 },
+{ name: "7. Potatoes, fries", name2: "بطاطس مقلية", energy:281, protein:4.1, fat:14.5, carbs:33.4, sodium:290, potassium:627, calcium:13, phosphorus:0, magnesium:0, iron:1.20, zinc:0.30, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:45.2, refuse:0, ash:1.8 },
+{ name: "8. Potatoes, cooked with tomato", name2: "بطاطس مطبوخة بالطماطم", energy:104, protein:1.2, fat:3.5, carbs:16.9, sodium:369, potassium:394, calcium:10, phosphorus:72, magnesium:0, iron:0.70, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.4, water:76.6, refuse:0, ash:1.4 },
+{ name: "9. Potatoes, mashed with milk", name2: "بطاطس مهروسة باللبن", energy:80, protein:2.2, fat:1.9, carbs:13.6, sodium:317, potassium:321, calcium:48, phosphorus:54, magnesium:0, iron:0.65, zinc:0.56, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.4, water:81.0, refuse:0, ash:0.9 },
+{ name: "10. Potatoes, mashed/meat/egg", name2: "بطاطس مهروسة بلحم وبيض", energy:121, protein:6.0, fat:7.0, carbs:8.4, sodium:377, potassium:422, calcium:26, phosphorus:78, magnesium:0, iron:0.50, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:76.7, refuse:0, ash:1.4 },
+{ name: "11. Potatoes, meat stuff", name2: "بطاطس محشية لحم", energy:115, protein:3.1, fat:5.0, carbs:14.5, sodium:339, potassium:407, calcium:18, phosphorus:54, magnesium:0, iron:1.80, zinc:0.77, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:76.2, refuse:0, ash:0.6 },
+{ name: "12. Sweetpotatoes", name2: "بطاطا", energy:112, protein:1.8, fat:0.3, carbs:25.5, sodium:13, potassium:398, calcium:39, phosphorus:40, magnesium:25, iron:0.80, zinc:0.30, copper:0.14, vitA:570, vitC:24, vitB1:0.11, vitB2:0.06, fiber:0.9, water:70.5, refuse:19, ash:1.0 },
+
+{ name: "LEGUMES", name2: "بقوليات", layer: "none" },
+{ name: "1. Beans, broad", name2: "فول", energy:326, protein:24.1, fat:1.5, carbs:54.0, sodium:35, potassium:724, calcium:85, phosphorus:386, magnesium:148, iron:5.80, zinc:3.14, copper:0.29, vitA:9, vitC:5, vitB1:0.48, vitB2:0.28, fiber:6.9, water:10.3, refuse:0, ash:3.2 },
+{ name: "2. Beans, broad (Bisara)", name2: "فول (بصارة)", energy:130, protein:6.0, fat:4.0, carbs:17.4, sodium:290, potassium:187, calcium:25, phosphorus:0, magnesium:0, iron:1.20, zinc:0.20, copper:0, vitA:0, vitC:8, vitB1:0, vitB2:0, fiber:3.0, water:68.0, refuse:0, ash:1.6 },
+{ name: "3. Beans, broad, decorticated", name2: "فول مقشور", energy:346, protein:25.9, fat:2.0, carbs:56.2, sodium:39, potassium:640, calcium:92, phosphorus:359, magnesium:126, iron:4.80, zinc:2.90, copper:0.18, vitA:13, vitC:2, vitB1:0.41, vitB2:0.13, fiber:2.8, water:10.4, refuse:0, ash:2.7 },
+{ name: "4. Beans, broad (Foul), canned", name2: "فول معلب", energy:132, protein:6.1, fat:5.0, carbs:15.7, sodium:333, potassium:275, calcium:44, phosphorus:175, magnesium:49, iron:2.70, zinc:0.90, copper:0, vitA:0, vitC:0, vitB1:0.12, vitB2:0.08, fiber:2.1, water:70.0, refuse:0, ash:1.1 },
+{ name: "5. Beans, broad (Foul Medames)", name2: "فول مدمس", energy:98, protein:5.6, fat:0.7, carbs:17.2, sodium:24, potassium:218, calcium:37, phosphorus:183, magnesium:0, iron:2.40, zinc:1.00, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:2.0, water:73.7, refuse:0, ash:0.8 },
+{ name: "6. Beans, broad (Menabet)", name2: "فول منبت", energy:145, protein:10.4, fat:0.7, carbs:24.2, sodium:14, potassium:290, calcium:34, phosphorus:154, magnesium:59, iron:2.30, zinc:1.05, copper:0.12, vitA:5, vitC:3.00, vitB1:0.20, vitB2:0.22, fiber:2.9, water:61.0, refuse:0, ash:0.8 },
+{ name: "7. Beans, broad (Nabet) cooked", name2: "فول نابت مطبوخ", energy:114, protein:8.8, fat:0.6, carbs:18.4, sodium:330, potassium:218, calcium:37, phosphorus:166, magnesium:0, iron:2.40, zinc:1.00, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:70.0, refuse:2, ash:1.2 },
+{ name: "8. Beans, broad (Taamia), fried", name2: "طعمية", energy:355, protein:10.9, fat:20.1, carbs:32.6, sodium:524, potassium:258, calcium:24, phosphorus:118, magnesium:41, iron:2.70, zinc:1.16, copper:0.40, vitA:0, vitC:6, vitB1:0, vitB2:0, fiber:1.5, water:32.7, refuse:0, ash:2.2 },
+{ name: "9. Beans, kidney (red)", name2: "فاصوليا حمراء", energy:323, protein:23.1, fat:1.3, carbs:54.8, sodium:20, potassium:1309, calcium:120, phosphorus:374, magnesium:136, iron:6.50, zinc:2.01, copper:0, vitA:0, vitC:3, vitB1:0.62, vitB2:0.21, fiber:5.8, water:11.6, refuse:0, ash:3.4 },
+{ name: "10. Beans, kidney (white)", name2: "فاصوليا بيضاء", energy:333, protein:22.1, fat:1.4, carbs:58.0, sodium:36, potassium:1270, calcium:148, phosphorus:415, magnesium:142, iron:7.20, zinc:3.40, copper:0.78, vitA:0, vitC:2, vitB1:0.58, vitB2:0.26, fiber:4.2, water:10.8, refuse:0, ash:3.5 },
+{ name: "11. Beans, kidney white, cooked", name2: "فاصوليا بيضاء مطبوخة", energy:134, protein:8.9, fat:2.4, carbs:19.3, sodium:324, potassium:504, calcium:57, phosphorus:139, magnesium:0, iron:2.50, zinc:1.13, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.9, water:66.0, refuse:0, ash:1.5 },
+{ name: "12. Beans, kidney white/meat", name2: "فاصوليا بيضاء بلحم", energy:152, protein:11.4, fat:5.6, carbs:14.0, sodium:371, potassium:566, calcium:59, phosphorus:167, magnesium:0, iron:2.96, zinc:1.41, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.0, water:65.6, refuse:0, ash:1.4 },
+{ name: "13. Beans, mung", name2: "ماش", energy:352, protein:21.4, fat:2.0, carbs:62.1, sodium:32, potassium:1354, calcium:168, phosphorus:293, magnesium:98, iron:5.00, zinc:2.90, copper:0, vitA:12, vitC:4, vitB1:0.27, vitB2:0.19, fiber:4.0, water:7.2, refuse:0, ash:3.3 },
+{ name: "14. Chickpeas", name2: "حمص", energy:352, protein:20.3, fat:4.2, carbs:58.3, sodium:50, potassium:962, calcium:127, phosphorus:352, magnesium:122, iron:6.70, zinc:4.70, copper:1.25, vitA:10, vitC:4, vitB1:0.41, vitB2:0.29, fiber:5.3, water:8.6, refuse:0, ash:3.3 },
+{ name: "15. Chickpeas, (Homos Sham)", name2: "حمص شام", energy:138, protein:7.0, fat:1.6, carbs:23.9, sodium:405, potassium:380, calcium:48, phosphorus:151, magnesium:43, iron:2.50, zinc:1.82, copper:0.47, vitA:0, vitC:0, vitB1:0.12, vitB2:0.29, fiber:2.1, water:64.2, refuse:0, ash:1.2 },
+{ name: "16. Chickpeas, yellow", name2: "حمص أصفر", energy:354, protein:19.6, fat:4.4, carbs:59.0, sodium:34, potassium:855, calcium:155, phosphorus:430, magnesium:130, iron:5.80, zinc:3.40, copper:1.30, vitA:19, vitC:2, vitB1:0.48, vitB2:0.21, fiber:3.4, water:10.5, refuse:0, ash:3.1 },
+{ name: "17. Cowpeas", name2: "لوبيا", energy:330, protein:23.0, fat:1.2, carbs:56.7, sodium:30, potassium:1217, calcium:104, phosphorus:347, magnesium:136, iron:6.80, zinc:3.22, copper:0.46, vitA:3, vitC:2.00, vitB1:0.75, vitB2:0.21, fiber:4.7, water:11.3, refuse:0, ash:3.1 },
+{ name: "18. Cowpeas, cooked", name2: "لوبيا مطبوخة", energy:131, protein:8.5, fat:3.5, carbs:16.4, sodium:343, potassium:579, calcium:37, phosphorus:96, magnesium:34, iron:2.20, zinc:1.07, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.0, water:68.0, refuse:0, ash:1.6 },
+{ name: "19. Cowpeas, cooked with meat", name2: "لوبيا بلحم مطبوخة", energy:146, protein:11.0, fat:5.5, carbs:13.0, sodium:317, potassium:456, calcium:36, phosphorus:142, magnesium:0, iron:3.50, zinc:1.54, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.5, water:66.0, refuse:0, ash:2.0 },
+{ name: "20. Fenugreek", name2: "حلبة", energy:356, protein:25.6, fat:6.7, carbs:48.3, sodium:93, potassium:966, calcium:194, phosphorus:365, magnesium:115, iron:14.00, zinc:4.60, copper:0.40, vitA:132, vitC:4, vitB1:0.27, vitB2:0.52, fiber:6.5, water:9.4, refuse:0, ash:3.5 },
+{ name: "21. Lentils, un-peeled", name2: "عدس بجبة", energy:340, protein:22.4, fat:1.1, carbs:60.0, sodium:30, potassium:725, calcium:48, phosphorus:327, magnesium:86, iron:7.30, zinc:4.20, copper:0.25, vitA:12, vitC:0, vitB1:0.40, vitB2:0.22, fiber:3.8, water:10.0, refuse:0, ash:2.7 },
+{ name: "22. Lentils, un-peeled, cooked", name2: "عدس بجبة مطبوخ", energy:151, protein:5.8, fat:5.6, carbs:19.3, sodium:440, potassium:372, calcium:43, phosphorus:164, magnesium:0, iron:3.10, zinc:1.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:2.3, water:65.0, refuse:0, ash:2.0 },
+{ name: "23. Lentils, peeled (yellow)", name2: "عدس أصفر", energy:340, protein:22.9, fat:0.7, carbs:60.5, sodium:41, potassium:765, calcium:50, phosphorus:330, magnesium:82, iron:6.80, zinc:3.20, copper:0.35, vitA:15, vitC:0, vitB1:0.41, vitB2:0.18, fiber:2.1, water:11.5, refuse:0, ash:2.3 },
+{ name: "24. Lentils, peeled/rice cooked", name2: "عدس بالأرز مطبوخ", energy:140, protein:6.2, fat:5.2, carbs:17.1, sodium:312, potassium:384, calcium:12, phosphorus:57, magnesium:0, iron:1.10, zinc:0.80, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:68.9, refuse:0, ash:1.4 },
+{ name: "25. Lentils, peeled soup", name2: "شوربة عدس", energy:68, protein:4.8, fat:1.5, carbs:8.8, sodium:318, potassium:245, calcium:26, phosphorus:76, magnesium:0, iron:1.80, zinc:0.60, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:82.5, refuse:0, ash:1.7 },
+{ name: "26. Lupines", name2: "ترمس", energy:355, protein:38.0, fat:9.0, carbs:30.5, sodium:94, potassium:605, calcium:279, phosphorus:490, magnesium:189, iron:5.82, zinc:2.87, copper:0.87, vitA:0, vitC:0, vitB1:0.41, vitB2:0.48, fiber:11.0, water:8.0, refuse:0, ash:3.5 },
+{ name: "27. Lupines (Termis)", name2: "ترمس", energy:111, protein:9.6, fat:2.7, carbs:12.0, sodium:580, potassium:200, calcium:89, phosphorus:128, magnesium:53, iron:1.58, zinc:0.80, copper:0.24, vitA:0, vitC:5, vitB1:0.15, vitB2:0.10, fiber:3.0, water:70.7, refuse:3, ash:2.0 },
+{ name: "28. Peas", name2: "بسلة", energy:345, protein:22.1, fat:2.1, carbs:59.4, sodium:32, potassium:928, calcium:82, phosphorus:352, magnesium:125, iron:5.80, zinc:3.15, copper:0.75, vitA:34, vitC:4, vitB1:0.84, vitB2:0.25, fiber:3.9, water:10.0, refuse:0, ash:2.5 },
+{ name: "29. Soybeans", name2: "فول صويا", energy:426, protein:31.7, fat:19.9, carbs:30.1, sodium:21, potassium:1618, calcium:305, phosphorus:563, magnesium:258, iron:7.50, zinc:2.00, copper:0, vitA:0, vitC:0.00, vitB1:0.80, vitB2:0.32, fiber:4.3, water:9.3, refuse:0, ash:4.7 },
+{ name: "30. Soybeans, flour", name2: "دقيق صويا", energy:362, protein:44.5, fat:3.9, carbs:37.1, sodium:28, potassium:1870, calcium:268, phosphorus:424, magnesium:303, iron:8.33, zinc:1.20, copper:0, vitA:0, vitC:0.00, vitB1:0.83, vitB2:0.29, fiber:2.8, water:7.5, refuse:0, ash:4.2 },
+{ name: "NUTS, SEEDS AND PRODUCTS", name2: "مكسرات وبذور ومنتجاتها", layer: "none" },
+{ name: "1. Almonds", name2: "لوز", energy:640, protein:17.6, fat:55.8, carbs:16.8, sodium:7, potassium:793, calcium:215, phosphorus:485, magnesium:230, iron:4.50, zinc:3.20, copper:0.13, vitA:21, vitC:0, vitB1:0.26, vitB2:0.72, fiber:2.5, water:4.6, refuse:0, ash:2.7 },
+{ name: "2. Coconuts, dry", name2: "جوز هند جاف", energy:689, protein:6.0, fat:65.0, carbs:20.0, sodium:23, potassium:560, calcium:20, phosphorus:176, magnesium:44, iron:2.90, zinc:1.50, copper:0.40, vitA:0, vitC:0, vitB1:0.07, vitB2:0.04, fiber:4.0, water:3.0, refuse:0, ash:2.0 },
+{ name: "3. Hazelnuts", name2: "بندق", energy:633, protein:18.6, fat:55.7, carbs:14.4, sodium:5, potassium:600, calcium:180, phosphorus:300, magnesium:130, iron:3.50, zinc:2.00, copper:1.10, vitA:24, vitC:0, vitB1:0.45, vitB2:0.25, fiber:3.7, water:5.0, refuse:0, ash:2.6 },
+{ name: "4. Peanuts", name2: "فول سوداني", energy:585, protein:26.4, fat:44.9, carbs:18.8, sodium:4, potassium:670, calcium:55, phosphorus:380, magnesium:180, iron:2.50, zinc:2.60, copper:0.29, vitA:84, vitC:0, vitB1:0.85, vitB2:0.14, fiber:2.9, water:4.6, refuse:30, ash:2.4 },
+{ name: "5. Pinenuts", name2: "صنوبر", energy:614, protein:30.2, fat:50.2, carbs:10.3, sodium:53, potassium:888, calcium:15, phosphorus:500, magnesium:240, iron:4.90, zinc:2.40, copper:1.40, vitA:5, vitC:0.00, vitB1:1.00, vitB2:0.22, fiber:1.0, water:4.6, refuse:0, ash:3.7 },
+{ name: "6. Pistachio nuts", name2: "فستق", energy:631, protein:20.9, fat:54.1, carbs:15.1, sodium:15, potassium:850, calcium:122, phosphorus:503, magnesium:150, iron:6.90, zinc:1.90, copper:1.20, vitA:54, vitC:0.00, vitB1:0.73, vitB2:0.19, fiber:1.8, water:5.5, refuse:44, ash:2.6 },
+{ name: "7. Pumpkin seeds/salted", name2: "بذر قرع مملح", energy:591, protein:23.9, fat:48.0, carbs:15.8, sodium:695, potassium:790, calcium:55, phosphorus:1027, magnesium:0, iron:9.50, zinc:5.50, copper:0, vitA:21, vitC:0, vitB1:0.30, vitB2:0.39, fiber:4.5, water:4.3, refuse:23, ash:3.5 },
+{ name: "8. Sesame seeds", name2: "سمسم", energy:600, protein:19.0, fat:51.8, carbs:14.5, sodium:65, potassium:506, calcium:887, phosphorus:515, magnesium:174, iron:10.20, zinc:8.60, copper:1.23, vitA:9, vitC:0, vitB1:1.10, vitB2:0.32, fiber:5.5, water:4.6, refuse:0, ash:4.6 },
+{ name: "9. Sesame butter (Tehina)", name2: "طحينة", energy:660, protein:20.0, fat:60.0, carbs:10.0, sodium:84, potassium:205, calcium:340, phosphorus:665, magnesium:44, iron:6.10, zinc:5.50, copper:0.80, vitA:11, vitC:0, vitB1:0.94, vitB2:0.26, fiber:4.0, water:3.0, refuse:0, ash:3.0 },
+{ name: "10. Walnuts", name2: "جوز", energy:695, protein:14.7, fat:64.9, carbs:13.0, sodium:5, potassium:600, calcium:75, phosphorus:390, magnesium:120, iron:2.00, zinc:2.80, copper:0.30, vitA:7, vitC:5, vitB1:0.35, vitB2:0.12, fiber:2.2, water:3.4, refuse:0, ash:1.8 },
+{ name: "11. Watermelon seeds/salted", name2: "بذر بطيخ مملح", energy:592, protein:34.7, fat:48.0, carbs:5.3, sodium:505, potassium:0, calcium:45, phosphorus:896, magnesium:0, iron:8.00, zinc:0.30, copper:0, vitA:0, vitC:0, vitB1:0.22, vitB2:0.16, fiber:3.0, water:5.5, refuse:45, ash:3.5 },
+
+{ name: "VEGETABLES AND VEGETABLE-BASED FOODS", name2: "خضروات ومنتجاتها", layer: "none" },
+{ name: "1. Artichokes", name2: "خرشوف", energy:45, protein:3.5, fat:0.2, carbs:7.4, sodium:32, potassium:350, calcium:55, phosphorus:96, magnesium:30, iron:0.90, zinc:0.50, copper:0.03, vitA:15, vitC:11, vitB1:0.07, vitB2:0.06, fiber:2.0, water:85.8, refuse:52, ash:1.1 },
+{ name: "2. Artichokes, salad", name2: "سلطة خرشوف", energy:89, protein:2.7, fat:4.7, carbs:9.0, sodium:314, potassium:380, calcium:35, phosphorus:90, magnesium:0, iron:0.86, zinc:0.41, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.4, water:79.7, refuse:0, ash:2.5 },
+{ name: "3. Beans, broad (green)", name2: "فول أخضر", energy:79, protein:5.7, fat:0.4, carbs:13.2, sodium:6, potassium:250, calcium:31, phosphorus:110, magnesium:30, iron:1.10, zinc:0.80, copper:0.30, vitA:34, vitC:27, vitB1:0.22, vitB2:0.15, fiber:2.4, water:77.3, refuse:68, ash:1.0 },
+{ name: "4. Beans, green", name2: "فاصوليا خضراء", energy:30, protein:1.8, fat:0.2, carbs:5.2, sodium:8, potassium:274, calcium:35, phosphorus:45, magnesium:12, iron:1.75, zinc:0.51, copper:0.24, vitA:57, vitC:18, vitB1:0.09, vitB2:0.12, fiber:1.1, water:91.0, refuse:12, ash:0.7 },
+{ name: "5. Beans, green, cooked", name2: "فاصوليا خضراء مطبوخة", energy:61, protein:1.9, fat:3.2, carbs:6.2, sodium:390, potassium:346, calcium:34, phosphorus:33, magnesium:0, iron:1.40, zinc:0.39, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.1, water:86.2, refuse:0, ash:1.4 },
+{ name: "6. Beetroots", name2: "بنجر", energy:45, protein:1.5, fat:0.1, carbs:9.5, sodium:70, potassium:320, calcium:22, phosphorus:35, magnesium:25, iron:0.90, zinc:0.63, copper:0.07, vitA:5, vitC:8.00, vitB1:0.02, vitB2:0.05, fiber:1.1, water:86.8, refuse:15, ash:1.0 },
+{ name: "7. Broccoli", name2: "بروكلي", energy:38, protein:3.5, fat:0.3, carbs:5.4, sodium:35, potassium:368, calcium:57, phosphorus:80, magnesium:20, iron:1.23, zinc:0.84, copper:0.09, vitA:150, vitC:95, vitB1:0.10, vitB2:0.24, fiber:1.5, water:88.2, refuse:20, ash:1.1 },
+{ name: "8. Brussels sprouts", name2: "كرنب بروكسل", energy:50, protein:4.6, fat:0.4, carbs:6.9, sodium:12, potassium:440, calcium:43, phosphorus:85, magnesium:20, iron:0.95, zinc:0.79, copper:0.20, vitA:75, vitC:65, vitB1:0.11, vitB2:0.19, fiber:1.3, water:85.6, refuse:10, ash:1.2 },
+{ name: "9. Cabbage, red", name2: "كرنب أحمر", energy:31, protein:1.6, fat:0.3, carbs:5.4, sodium:31, potassium:298, calcium:55, phosphorus:0, magnesium:3, iron:0.74, zinc:0.36, copper:0.05, vitA:8, vitC:54, vitB1:0, vitB2:0, fiber:1.5, water:90.2, refuse:10, ash:1.0 },
+{ name: "10. Cabbage, white", name2: "كرنب أبيض", energy:27, protein:1.3, fat:0.2, carbs:5.0, sodium:35, potassium:250, calcium:40, phosphorus:32, magnesium:15, iron:0.58, zinc:0.30, copper:0.04, vitA:5, vitC:35, vitB1:0.07, vitB2:0.06, fiber:1.2, water:91.6, refuse:25, ash:0.7 },
+{ name: "11. Cabbage, rice stuff", name2: "كرنب محشي أرز", energy:127, protein:3.5, fat:4.0, carbs:19.2, sodium:325, potassium:250, calcium:42, phosphorus:0, magnesium:0, iron:0.50, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:71.0, refuse:0, ash:1.1 },
+{ name: "12. Cabbage, rice/meat stuff", name2: "كرنب محشي أرز ولحم", energy:140, protein:5.0, fat:6.2, carbs:16.1, sodium:318, potassium:219, calcium:48, phosphorus:62, magnesium:0, iron:0.80, zinc:0.65, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:70.0, refuse:0, ash:1.5 },
+{ name: "13. Carrots", name2: "جزر", energy:36, protein:1.2, fat:0.2, carbs:7.4, sodium:62, potassium:300, calcium:40, phosphorus:42, magnesium:18, iron:0.58, zinc:0.42, copper:0.06, vitA:1871, vitC:8, vitB1:0.06, vitB2:0.04, fiber:1.0, water:89.4, refuse:5, ash:0.8 },
+{ name: "14. Cauliflower", name2: "قرنبيط", energy:28, protein:2.3, fat:0.3, carbs:4.1, sodium:15, potassium:304, calcium:30, phosphorus:56, magnesium:20, iron:0.50, zinc:0.30, copper:0.19, vitA:4, vitC:58, vitB1:0.05, vitB2:0.06, fiber:1.0, water:91.5, refuse:28, ash:0.8 },
+{ name: "15. Cauliflower, cooked", name2: "قرنبيط مطبوخ", energy:49, protein:2.0, fat:2.1, carbs:5.4, sodium:420, potassium:269, calcium:27, phosphorus:0, magnesium:0, iron:0.50, zinc:0.40, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:89.0, refuse:0, ash:0.7 },
+{ name: "16. Cauliflower/meat, cooked", name2: "قرنبيط بلحم مطبوخ", energy:62, protein:3.7, fat:3.1, carbs:4.9, sodium:405, potassium:313, calcium:32, phosphorus:0, magnesium:0, iron:0.77, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:87.0, refuse:0, ash:0.6 },
+{ name: "17. Celery", name2: "كرفس", energy:52, protein:0.9, fat:0.2, carbs:11.7, sodium:74, potassium:315, calcium:40, phosphorus:48, magnesium:25, iron:0.95, zinc:0.21, copper:0.02, vitA:15, vitC:7.00, vitB1:0.04, vitB2:0.05, fiber:0.7, water:85.2, refuse:33, ash:1.3 },
+{ name: "18. Chard Swiss", name2: "سلق", energy:27, protein:2.3, fat:0.4, carbs:3.5, sodium:164, potassium:505, calcium:85, phosphorus:32, magnesium:57, iron:3.05, zinc:2.00, copper:0.18, vitA:666, vitC:18.00, vitB1:0.05, vitB2:0.14, fiber:0.9, water:91.2, refuse:17, ash:1.7 },
+{ name: "19. Chickpeas green", name2: "حمص أخضر", energy:139, protein:4.7, fat:1.3, carbs:27.0, sodium:0, potassium:0, calcium:75, phosphorus:0, magnesium:0, iron:3.50, zinc:0, copper:0, vitA:0, vitC:40, vitB1:0.08, vitB2:0, fiber:1.7, water:64.0, refuse:77, ash:1.3 },
+{ name: "20. Chicory", name2: "هندباء", energy:27, protein:1.8, fat:0.4, carbs:4.0, sodium:0, potassium:0, calcium:140, phosphorus:0, magnesium:0, iron:2.80, zinc:0, copper:0, vitA:0, vitC:35, vitB1:0, vitB2:0, fiber:0.9, water:91.7, refuse:18, ash:1.2 },
+{ name: "21. Coriander", name2: "كزبرة", energy:34, protein:3.7, fat:0.6, carbs:3.5, sodium:54, potassium:366, calcium:182, phosphorus:64, magnesium:9, iron:3.30, zinc:3.30, copper:0.07, vitA:470, vitC:75, vitB1:0.13, vitB2:0.31, fiber:1.7, water:88.5, refuse:12, ash:2.0 },
+{ name: "22. Cowpeas", name2: "لوبيا", energy:50, protein:3.5, fat:0.3, carbs:8.4, sodium:5, potassium:295, calcium:52, phosphorus:86, magnesium:28, iron:1.40, zinc:0.70, copper:0.25, vitA:45, vitC:25, vitB1:1.05, vitB2:0.21, fiber:1.6, water:85.4, refuse:8, ash:0.8 },
+{ name: "23. Cucumber", name2: "خيار", energy:16, protein:0.7, fat:0.1, carbs:3.1, sodium:5, potassium:130, calcium:18, phosphorus:31, magnesium:8, iron:0.60, zinc:0.18, copper:0.07, vitA:4, vitC:9, vitB1:0.04, vitB2:0.05, fiber:0.6, water:95.0, refuse:10, ash:0.5 },
+{ name: "24. Cucumber, pickled", name2: "خيار مخلل", energy:22, protein:1.1, fat:0.0, carbs:4.5, sodium:991, potassium:185, calcium:21, phosphorus:0, magnesium:0, iron:0.80, zinc:0.21, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.4, water:90.0, refuse:0, ash:4.0 },
+{ name: "25. Dill", name2: "شبت", energy:36, protein:2.9, fat:0.5, carbs:5.0, sodium:60, potassium:305, calcium:150, phosphorus:41, magnesium:20, iron:2.10, zinc:3.60, copper:0.07, vitA:300, vitC:34, vitB1:0.12, vitB2:0.38, fiber:1.2, water:88.9, refuse:10, ash:1.5 },
+{ name: "26. Eggplant, black or white", name2: "باذنجان أسود أو أبيض", energy:28, protein:1.7, fat:0.2, carbs:4.9, sodium:7, potassium:272, calcium:15, phosphorus:25, magnesium:13, iron:0.50, zinc:0.33, copper:0.07, vitA:8, vitC:6, vitB1:0.04, vitB2:0.03, fiber:1.2, water:91.3, refuse:16, ash:0.7 },
+{ name: "27. Eggplant, round", name2: "باذنجان مستدير", energy:27, protein:1.8, fat:0.1, carbs:4.8, sodium:8, potassium:270, calcium:17, phosphorus:24, magnesium:12, iron:0.38, zinc:0.36, copper:0.07, vitA:6, vitC:8, vitB1:0.03, vitB2:0.05, fiber:1.4, water:91.0, refuse:15, ash:0.9 },
+{ name: "28. Eggplant, cooked", name2: "باذنجان مطبوخ", energy:73, protein:1.6, fat:5.3, carbs:4.7, sodium:396, potassium:229, calcium:13, phosphorus:20, magnesium:0, iron:0.34, zinc:0.25, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:87.0, refuse:0, ash:0.6 },
+{ name: "29. Eggplant, cooked with meat", name2: "باذنجان بلحم مطبوخ", energy:84, protein:3.6, fat:6.0, carbs:4.0, sodium:364, potassium:264, calcium:21, phosphorus:33, magnesium:0, iron:0.72, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:85.0, refuse:0, ash:0.7 },
+{ name: "30. Eggplant, fried", name2: "باذنجان مقلي", energy:175, protein:1.5, fat:17.0, carbs:3.9, sodium:409, potassium:257, calcium:15, phosphorus:22, magnesium:0, iron:0.33, zinc:0.29, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:75.1, refuse:0, ash:1.5 },
+{ name: "31. Eggplant, rice stuff", name2: "باذنجان محشي أرز", energy:126, protein:3.0, fat:4.0, carbs:19.5, sodium:390, potassium:238, calcium:19, phosphorus:0, magnesium:0, iron:0.77, zinc:0.52, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:71.0, refuse:0, ash:1.5 },
+{ name: "32. Fennel", name2: "شمر", energy:37, protein:2.6, fat:0.5, carbs:5.4, sodium:52, potassium:226, calcium:52, phosphorus:48, magnesium:26, iron:1.34, zinc:0.15, copper:0.08, vitA:0, vitC:28, vitB1:0, vitB2:0, fiber:1.5, water:88.6, refuse:5, ash:1.4 },
+{ name: "33. Fenugreek, leaves", name2: "ورق حلبة", energy:45, protein:3.5, fat:0.5, carbs:6.5, sodium:68, potassium:260, calcium:135, phosphorus:47, magnesium:12, iron:6.40, zinc:4.50, copper:0.07, vitA:700, vitC:60, vitB1:0.12, vitB2:0.25, fiber:1.4, water:86.6, refuse:30, ash:1.5 },
+{ name: "34. Garden rocket", name2: "جرجير", energy:32, protein:2.5, fat:0.5, carbs:4.4, sodium:33, potassium:257, calcium:127, phosphorus:40, magnesium:13, iron:8.30, zinc:0.80, copper:0.30, vitA:364, vitC:125, vitB1:0.14, vitB2:0.21, fiber:1.0, water:89.9, refuse:25, ash:1.7 },
+{ name: "35. Garlic, bulb", name2: "ثوم", energy:142, protein:5.6, fat:0.3, carbs:29.1, sodium:22, potassium:515, calcium:34, phosphorus:168, magnesium:30, iron:1.60, zinc:0.72, copper:0.22, vitA:0, vitC:5, vitB1:0.22, vitB2:0.07, fiber:1.2, water:62.3, refuse:5, ash:1.5 },
+{ name: "36. Grape leaves", name2: "ورق عنب", energy:80, protein:4.0, fat:0.6, carbs:14.7, sodium:55, potassium:370, calcium:394, phosphorus:45, magnesium:15, iron:2.20, zinc:0.30, copper:0.05, vitA:1287, vitC:90, vitB1:0.25, vitB2:0.10, fiber:2.3, water:76.4, refuse:5, ash:2.0 },
+{ name: "37. Grape leaves, pickled", name2: "ورق عنب مخلل", energy:71, protein:7.3, fat:0.6, carbs:9.1, sodium:894, potassium:0, calcium:385, phosphorus:0, magnesium:0, iron:2.00, zinc:0.30, copper:0, vitA:0, vitC:13, vitB1:0, vitB2:0, fiber:3.0, water:75.4, refuse:0, ash:4.6 },
+{ name: "38. Grape leaves, rice stuff", name2: "ورق عنب محشي أرز", energy:131, protein:4.0, fat:4.2, carbs:19.4, sodium:385, potassium:205, calcium:96, phosphorus:52, magnesium:14, iron:2.50, zinc:0.30, copper:0.13, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.5, water:69.4, refuse:0, ash:1.5 },
+{ name: "39. Jew's mallow", name2: "ملوخية", energy:54, protein:5.0, fat:1.0, carbs:6.3, sodium:42, potassium:380, calcium:270, phosphorus:61, magnesium:17, iron:4.20, zinc:0.40, copper:0.04, vitA:1150, vitC:80, vitB1:0.50, vitB2:0.32, fiber:1.5, water:83.9, refuse:70, ash:2.3 },
+{ name: "40. Jew's mallow, cooked", name2: "ملوخية مطبوخة", energy:91, protein:3.5, fat:6.0, carbs:5.7, sodium:300, potassium:250, calcium:200, phosphorus:74, magnesium:0, iron:1.40, zinc:0.13, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.5, water:81.0, refuse:0, ash:2.3 },
+{ name: "41. Leeks, bulb", name2: "كراث", energy:18, protein:1.8, fat:0.3, carbs:2.0, sodium:18, potassium:270, calcium:87, phosphorus:35, magnesium:15, iron:1.20, zinc:0.40, copper:0.03, vitA:8, vitC:19.00, vitB1:0.04, vitB2:0.11, fiber:0.9, water:93.9, refuse:50, ash:1.1 },
+{ name: "42. Lettuce, Ice-burg", name2: "خس آيسبرغ", energy:15, protein:0.9, fat:0.2, carbs:2.3, sodium:9, potassium:213, calcium:12, phosphorus:29, magnesium:3, iron:1.10, zinc:0.15, copper:0.09, vitA:12, vitC:8.00, vitB1:0.06, vitB2:0.06, fiber:0.5, water:95.5, refuse:10, ash:0.6 },
+{ name: "43. Lettuce, leaves", name2: "خس ورق", energy:16, protein:1.1, fat:0.3, carbs:2.1, sodium:7, potassium:125, calcium:28, phosphorus:22, magnesium:10, iron:1.00, zinc:0.15, copper:0.08, vitA:181, vitC:10, vitB1:0.05, vitB2:0.07, fiber:0.7, water:95.0, refuse:46, ash:0.8 },
+{ name: "44. Lettuce, rice stuff", name2: "خس محشي أرز", energy:124, protein:3.1, fat:4.0, carbs:18.8, sodium:320, potassium:185, calcium:20, phosphorus:0, magnesium:0, iron:0.70, zinc:0.30, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:72.0, refuse:0, ash:1.1 },
+{ name: "45. Lettuce, rice/meat stuff", name2: "خس محشي أرز ولحم", energy:147, protein:5.0, fat:7.0, carbs:16.0, sodium:308, potassium:188, calcium:27, phosphorus:67, magnesium:0, iron:0.90, zinc:0.62, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:70.0, refuse:0, ash:1.1 },
+{ name: "46. Mallow", name2: "خبيزة", energy:55, protein:5.0, fat:0.6, carbs:7.5, sodium:48, potassium:296, calcium:258, phosphorus:77, magnesium:16, iron:4.50, zinc:3.60, copper:0.12, vitA:1272, vitC:34, vitB1:0.12, vitB2:0.16, fiber:1.3, water:83.3, refuse:10, ash:2.3 },
+{ name: "47. Mallow, cooked", name2: "خبيزة مطبوخة", energy:99, protein:3.0, fat:5.6, carbs:9.1, sodium:352, potassium:154, calcium:98, phosphorus:65, magnesium:0, iron:2.70, zinc:1.64, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:80.0, refuse:0, ash:1.4 },
+{ name: "48. Mint", name2: "نعناع", energy:52, protein:3.7, fat:1.2, carbs:6.5, sodium:2, potassium:160, calcium:160, phosphorus:74, magnesium:16, iron:1.20, zinc:0.40, copper:0.14, vitA:394, vitC:26, vitB1:0.09, vitB2:0.22, fiber:2.8, water:84.6, refuse:53, ash:1.2 },
+{ name: "49. Mushrooms", name2: "مشروم", energy:31, protein:2.5, fat:0.1, carbs:5.1, sodium:10, potassium:346, calcium:6, phosphorus:120, magnesium:11, iron:0.60, zinc:0.72, copper:0.65, vitA:0, vitC:2, vitB1:0.10, vitB2:0.40, fiber:0.5, water:90.8, refuse:0, ash:1.0 },
+{ name: "50. Mushrooms, canned", name2: "مشروم معلب", energy:27, protein:3.2, fat:0.1, carbs:3.4, sodium:491, potassium:228, calcium:20, phosphorus:56, magnesium:16, iron:0.45, zinc:0.52, copper:0.46, vitA:0, vitC:0, vitB1:0.02, vitB2:0.25, fiber:0.5, water:91.6, refuse:0, ash:1.2 },
+{ name: "51. Okra", name2: "بامية", energy:47, protein:2.0, fat:0.2, carbs:9.3, sodium:11, potassium:210, calcium:98, phosphorus:74, magnesium:25, iron:1.90, zinc:0.58, copper:0.16, vitA:13, vitC:20, vitB1:0.10, vitB2:0.12, fiber:1.0, water:86.5, refuse:20, ash:1.0 },
+{ name: "52. Okra, cooked", name2: "بامية مطبوخة", energy:72, protein:2.8, fat:3.6, carbs:7.2, sodium:375, potassium:213, calcium:59, phosphorus:50, magnesium:0, iron:1.23, zinc:0.38, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:85.0, refuse:0, ash:0.7 },
+{ name: "53. Okra, cooked with meat", name2: "بامية بلحم مطبوخة", energy:89, protein:5.1, fat:5.0, carbs:5.8, sodium:386, potassium:246, calcium:42, phosphorus:40, magnesium:0, iron:1.58, zinc:0.49, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:82.9, refuse:0, ash:0.6 },
+{ name: "54. Olives, black pickled", name2: "زيتون أسود مخلل", energy:158, protein:1.5, fat:12.0, carbs:10.9, sodium:905, potassium:137, calcium:158, phosphorus:0, magnesium:0, iron:1.50, zinc:0, copper:0, vitA:30, vitC:0.00, vitB1:0, vitB2:0, fiber:1.0, water:69.5, refuse:20, ash:5.1 },
+{ name: "55. Olives, green pickled", name2: "زيتون أخضر مخلل", energy:88, protein:1.0, fat:8.0, carbs:2.9, sodium:899, potassium:150, calcium:105, phosphorus:0, magnesium:0, iron:1.40, zinc:0, copper:0, vitA:23, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:82.7, refuse:20, ash:4.4 },
+{ name: "56. Onions, green", name2: "بصل أخضر", energy:49, protein:1.1, fat:0.2, carbs:10.7, sodium:10, potassium:224, calcium:125, phosphorus:50, magnesium:8, iron:1.05, zinc:0.07, copper:0.10, vitA:60, vitC:18, vitB1:0.04, vitB2:0.05, fiber:0.9, water:86.6, refuse:40, ash:0.5 },
+{ name: "57. Onions, mature bulb", name2: "بصل يابس", energy:60, protein:1.2, fat:0.2, carbs:13.3, sodium:13, potassium:139, calcium:35, phosphorus:56, magnesium:12, iron:0.50, zinc:0.10, copper:0.15, vitA:9, vitC:7, vitB1:0.03, vitB2:0.04, fiber:0.7, water:83.9, refuse:8, ash:0.7 },
+{ name: "58. Onions, pickled", name2: "بصل مخلل", energy:53, protein:0.5, fat:0.2, carbs:12.2, sodium:840, potassium:66, calcium:30, phosphorus:0, magnesium:0, iron:0.10, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.4, water:82.5, refuse:0, ash:3.2 },
+{ name: "59. Parsley", name2: "بقدونس", energy:50, protein:3.3, fat:0.4, carbs:8.2, sodium:30, potassium:723, calcium:210, phosphorus:54, magnesium:39, iron:6.55, zinc:1.85, copper:0.18, vitA:1272, vitC:156, vitB1:0.12, vitB2:0.32, fiber:1.3, water:84.6, refuse:35, ash:2.2 },
+{ name: "60. Peas", name2: "بسلة خضراء", energy:89, protein:6.2, fat:0.4, carbs:15.1, sodium:3, potassium:286, calcium:20, phosphorus:122, magnesium:19, iron:1.70, zinc:1.26, copper:0.03, vitA:55, vitC:25, vitB1:0.32, vitB2:0.18, fiber:2.1, water:75.3, refuse:60, ash:0.9 },
+{ name: "61. Peas/carrot, cooked", name2: "بسلة وجزر مطبوخة", energy:62, protein:4.1, fat:3.0, carbs:4.7, sodium:415, potassium:260, calcium:17, phosphorus:61, magnesium:0, iron:1.10, zinc:1.00, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:86.0, refuse:0, ash:1.0 },
+{ name: "62. Peppers, green", name2: "فلفل أخضر", energy:24, protein:1.3, fat:0.3, carbs:4.1, sodium:25, potassium:195, calcium:15, phosphorus:25, magnesium:14, iron:0.90, zinc:0.30, copper:0.10, vitA:30, vitC:110, vitB1:0.06, vitB2:0.04, fiber:1.5, water:92.2, refuse:15, ash:0.6 },
+{ name: "63. Peppers, orange/red/yellow", name2: "فلفل ألوان", energy:34, protein:1.2, fat:0.3, carbs:6.6, sodium:40, potassium:62, calcium:5, phosphorus:0, magnesium:3, iron:0.95, zinc:0.21, copper:0, vitA:82, vitC:0, vitB1:0, vitB2:0, fiber:1.2, water:90.0, refuse:10, ash:0.7 },
+{ name: "64. Pumpkin", name2: "قرع عسلي", energy:26, protein:1.0, fat:0.1, carbs:5.2, sodium:2, potassium:310, calcium:25, phosphorus:33, magnesium:15, iron:0.70, zinc:0.24, copper:0.02, vitA:330, vitC:7, vitB1:0.04, vitB2:0.06, fiber:1.1, water:91.8, refuse:35, ash:0.8 },
+{ name: "65. Purslane", name2: "رجلة", energy:31, protein:2.0, fat:0.5, carbs:4.5, sodium:30, potassium:610, calcium:95, phosphorus:28, magnesium:6, iron:3.20, zinc:0.10, copper:0, vitA:606, vitC:65.00, vitB1:0.14, vitB2:0.13, fiber:1.0, water:90.5, refuse:28, ash:1.5 },
+{ name: "66. Radishes, red", name2: "فجل أحمر", energy:19, protein:1.2, fat:0.1, carbs:3.2, sodium:21, potassium:246, calcium:27, phosphorus:33, magnesium:17, iron:0.99, zinc:0.33, copper:0.15, vitA:0, vitC:24.00, vitB1:0.03, vitB2:0.04, fiber:0.8, water:94.0, refuse:45, ash:0.7 },
+{ name: "67. Radishes, white", name2: "فجل أبيض", energy:27, protein:1.4, fat:0.1, carbs:5.0, sodium:18, potassium:292, calcium:56, phosphorus:27, magnesium:12, iron:0.80, zinc:0.17, copper:0.11, vitA:0, vitC:30, vitB1:0.02, vitB2:0.04, fiber:1.0, water:91.6, refuse:28, ash:0.9 },
+{ name: "68. Radishes, white root/leaves", name2: "فجل أبيض بورق", energy:26, protein:2.0, fat:0.4, carbs:3.7, sodium:20, potassium:320, calcium:213, phosphorus:0, magnesium:0, iron:1.80, zinc:0.30, copper:0, vitA:0, vitC:35, vitB1:0, vitB2:0, fiber:1.1, water:91.0, refuse:0, ash:1.8 },
+{ name: "69. Spinach", name2: "سبانخ", energy:22, protein:2.5, fat:0.3, carbs:2.4, sodium:58, potassium:540, calcium:92, phosphorus:47, magnesium:54, iron:4.20, zinc:0.40, copper:0.19, vitA:1058, vitC:32, vitB1:0.11, vitB2:0.19, fiber:0.7, water:92.4, refuse:20, ash:1.7 },
+{ name: "70. Spinach, cooked", name2: "سبانخ مطبوخة", energy:57, protein:2.0, fat:3.9, carbs:3.4, sodium:405, potassium:323, calcium:55, phosphorus:28, magnesium:0, iron:2.91, zinc:0.28, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:88.6, refuse:0, ash:1.1 },
+{ name: "71. Spinach, cooked with meat", name2: "سبانخ بلحم مطبوخة", energy:75, protein:4.0, fat:5.2, carbs:3.1, sodium:394, potassium:375, calcium:63, phosphorus:34, magnesium:0, iron:3.20, zinc:0.24, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:86.0, refuse:0, ash:1.0 },
+{ name: "72. Squash", name2: "كوسة", energy:24, protein:1.3, fat:0.2, carbs:4.2, sodium:6, potassium:200, calcium:25, phosphorus:31, magnesium:12, iron:0.50, zinc:0.19, copper:0.05, vitA:12, vitC:12, vitB1:0.04, vitB2:0.09, fiber:0.8, water:92.8, refuse:15, ash:0.7 },
+{ name: "73. Squash, cooked", name2: "كوسة مطبوخة", energy:55, protein:1.9, fat:3.4, carbs:4.3, sodium:389, potassium:212, calcium:20, phosphorus:29, magnesium:0, iron:0.43, zinc:0.18, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:89.6, refuse:0, ash:0.5 },
+{ name: "74. Squash, cooked with meat", name2: "كوسة بلحم مطبوخة", energy:67, protein:3.4, fat:4.6, carbs:2.9, sodium:350, potassium:204, calcium:18, phosphorus:22, magnesium:0, iron:0.80, zinc:0.20, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:88.1, refuse:0, ash:0.5 },
+{ name: "75. Squash, rice stuff", name2: "كوسة محشية أرز", energy:103, protein:2.1, fat:2.7, carbs:17.6, sodium:440, potassium:245, calcium:13, phosphorus:76, magnesium:0, iron:0.70, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:75.5, refuse:0, ash:1.1 },
+{ name: "76. Squash, rice/meat stuff", name2: "كوسة محشية أرز ولحم", energy:112, protein:3.0, fat:4.0, carbs:16.0, sodium:404, potassium:222, calcium:12, phosphorus:75, magnesium:0, iron:0.80, zinc:0.52, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:75.0, refuse:0, ash:1.1 },
+{ name: "77. Tomatoes", name2: "طماطم", energy:20, protein:1.1, fat:0.3, carbs:3.1, sodium:10, potassium:328, calcium:15, phosphorus:30, magnesium:12, iron:0.50, zinc:0.20, copper:0.12, vitA:95, vitC:21.00, vitB1:0.05, vitB2:0.05, fiber:0.6, water:94.3, refuse:3, ash:0.6 },
+{ name: "78. Tomato, ketchup", name2: "كاتشب", energy:126, protein:1.6, fat:0.6, carbs:28.6, sodium:743, potassium:587, calcium:20, phosphorus:40, magnesium:22, iron:1.20, zinc:0.30, copper:0.40, vitA:0, vitC:13.00, vitB1:0.07, vitB2:0.04, fiber:0.3, water:66.7, refuse:0, ash:2.2 },
+{ name: "79. Tomato, paste", name2: "صلصة طماطم", energy:78, protein:3.8, fat:0.4, carbs:14.8, sodium:807, potassium:514, calcium:25, phosphorus:83, magnesium:28, iron:3.10, zinc:0.51, copper:0.20, vitA:285, vitC:15, vitB1:0.19, vitB2:0.11, fiber:0.5, water:78.0, refuse:0, ash:2.5 },
+{ name: "80. Turnips, roots", name2: "لفت", energy:27, protein:1.2, fat:0.2, carbs:5.2, sodium:48, potassium:270, calcium:36, phosphorus:33, magnesium:10, iron:0.50, zinc:0.15, copper:0.05, vitA:0, vitC:30, vitB1:0.04, vitB2:0.04, fiber:0.7, water:91.8, refuse:23, ash:0.9 },
+{ name: "81. Vegetables, pickled", name2: "مخلل مشكل", energy:16, protein:1.1, fat:0.0, carbs:3.0, sodium:956, potassium:258, calcium:150, phosphorus:0, magnesium:0, iron:0.90, zinc:0.09, copper:0, vitA:0, vitC:6, vitB1:0.03, vitB2:0.03, fiber:0.4, water:89.0, refuse:0, ash:6.5 },
+{ name: "FRUITS", name2: "فواكه", layer: "none" },
+{ name: "1. Apples", name2: "تفاح", energy:57, protein:0.4, fat:0.2, carbs:13.5, sodium:5, potassium:125, calcium:5, phosphorus:12, magnesium:6, iron:0.30, zinc:0.08, copper:0.07, vitA:5, vitC:7, vitB1:0.05, vitB2:0.03, fiber:0.8, water:84.5, refuse:11, ash:0.6 },
+{ name: "2. Apricots", name2: "مشمش", energy:58, protein:0.9, fat:0.4, carbs:12.7, sodium:3, potassium:304, calcium:15, phosphorus:25, magnesium:11, iron:0.50, zinc:0.20, copper:0.10, vitA:265, vitC:12, vitB1:0.04, vitB2:0.06, fiber:0.7, water:84.6, refuse:10, ash:0.7 },
+{ name: "3. Apricots, dried", name2: "مشمش مجفف", energy:282, protein:4.5, fat:0.6, carbs:64.6, sodium:18, potassium:1615, calcium:86, phosphorus:120, magnesium:40, iron:5.00, zinc:0.63, copper:0.30, vitA:590, vitC:2, vitB1:0.01, vitB2:0.18, fiber:3.2, water:24.0, refuse:0, ash:3.1 },
+{ name: "4. Avocado", name2: "أفوكادو", energy:165, protein:2.2, fat:14.0, carbs:7.5, sodium:3, potassium:594, calcium:15, phosphorus:0, magnesium:0, iron:1.05, zinc:0.90, copper:0, vitA:0, vitC:12, vitB1:0.12, vitB2:0.19, fiber:1.5, water:73.0, refuse:30, ash:1.8 },
+{ name: "5. Bananas", name2: "موز", energy:95, protein:1.3, fat:0.3, carbs:21.7, sodium:3, potassium:350, calcium:10, phosphorus:25, magnesium:30, iron:0.60, zinc:0.21, copper:0.18, vitA:28, vitC:8.00, vitB1:0.04, vitB2:0.05, fiber:0.6, water:75.2, refuse:33, ash:0.9 },
+{ name: "6. Cantaloupe", name2: "شمام", energy:33, protein:0.8, fat:0.1, carbs:7.3, sodium:18, potassium:280, calcium:15, phosphorus:18, magnesium:20, iron:0.50, zinc:0.15, copper:0.05, vitA:219, vitC:23.00, vitB1:0.05, vitB2:0.04, fiber:0.4, water:90.8, refuse:42, ash:0.6 },
+{ name: "7. Custard-apple", name2: "قشطة", energy:85, protein:2.9, fat:0.5, carbs:17.3, sodium:25, potassium:436, calcium:20, phosphorus:38, magnesium:44, iron:0.77, zinc:0.90, copper:0.20, vitA:0, vitC:27, vitB1:0.10, vitB2:0.06, fiber:1.4, water:76.5, refuse:38, ash:1.4 },
+{ name: "8. Dates", name2: "بلح", energy:115, protein:0.9, fat:0.2, carbs:27.3, sodium:2, potassium:300, calcium:22, phosphorus:26, magnesium:18, iron:1.10, zinc:0.13, copper:0.12, vitA:4, vitC:11, vitB1:0.05, vitB2:0.06, fiber:0.9, water:70.0, refuse:20, ash:0.7 },
+{ name: "9. Dates, dried (Agwa)", name2: "عجوة", energy:315, protein:2.3, fat:0.5, carbs:75.3, sodium:3, potassium:690, calcium:62, phosphorus:61, magnesium:44, iron:3.20, zinc:0.40, copper:0.30, vitA:10, vitC:0, vitB1:0.08, vitB2:0.10, fiber:2.2, water:18.0, refuse:0, ash:1.7 },
+{ name: "10. Figs", name2: "تين", energy:72, protein:1.3, fat:0.4, carbs:15.8, sodium:4, potassium:180, calcium:62, phosphorus:28, magnesium:25, iron:1.05, zinc:0.22, copper:0.05, vitA:27, vitC:4, vitB1:0.07, vitB2:0.06, fiber:1.5, water:80.4, refuse:5, ash:0.7 },
+{ name: "11. Figs, dried", name2: "تين مجفف", energy:293, protein:4.1, fat:1.1, carbs:66.6, sodium:13, potassium:901, calcium:130, phosphorus:80, magnesium:65, iron:3.53, zinc:0.90, copper:0.23, vitA:0, vitC:0, vitB1:0.12, vitB2:0.11, fiber:5.7, water:20.3, refuse:0, ash:2.2 },
+{ name: "12. Grapefruits", name2: "جريب فروت", energy:43, protein:0.6, fat:0.1, carbs:9.8, sodium:5, potassium:140, calcium:15, phosphorus:18, magnesium:12, iron:0.20, zinc:0.12, copper:0.03, vitA:2, vitC:35, vitB1:0.03, vitB2:0.02, fiber:0.4, water:88.7, refuse:37, ash:0.4 },
+{ name: "13. Grapes, seedless", name2: "عنب بدون بذر", energy:77, protein:0.6, fat:0.6, carbs:17.2, sodium:5, potassium:242, calcium:17, phosphorus:22, magnesium:9, iron:0.36, zinc:0.09, copper:0.12, vitA:3, vitC:5, vitB1:0.07, vitB2:0.03, fiber:0.7, water:80.4, refuse:0, ash:0.5 },
+{ name: "14. Guavas", name2: "جوافة", energy:62, protein:0.8, fat:0.5, carbs:13.5, sodium:8, potassium:255, calcium:23, phosphorus:44, magnesium:25, iron:0.80, zinc:0.46, copper:0.12, vitA:20, vitC:227, vitB1:0.05, vitB2:0.05, fiber:3.4, water:81.2, refuse:5, ash:0.6 },
+{ name: "15. Husk tomatoes", name2: "طماطم حرجة", energy:75, protein:2.7, fat:0.3, carbs:15.3, sodium:15, potassium:146, calcium:27, phosphorus:42, magnesium:0, iron:0.47, zinc:0.52, copper:0, vitA:7, vitC:13, vitB1:0.09, vitB2:0.08, fiber:1.0, water:79.9, refuse:3, ash:0.8 },
+{ name: "16. Jujuba", name2: "عناب", energy:89, protein:1.4, fat:0.2, carbs:20.3, sodium:5, potassium:280, calcium:34, phosphorus:27, magnesium:0, iron:0.80, zinc:0, copper:0, vitA:0, vitC:65, vitB1:0, vitB2:0, fiber:1.4, water:76.0, refuse:25, ash:0.7 },
+{ name: "17. Kiwifruit", name2: "كيوي", energy:54, protein:1.9, fat:0.6, carbs:10.2, sodium:3, potassium:210, calcium:30, phosphorus:0, magnesium:0, iron:0.30, zinc:0.10, copper:0, vitA:0, vitC:95.00, vitB1:0.01, vitB2:0.02, fiber:1.6, water:85.0, refuse:12, ash:0.7 },
+{ name: "18. Lemons", name2: "ليمون", energy:32, protein:0.8, fat:0.2, carbs:6.7, sodium:4, potassium:165, calcium:32, phosphorus:14, magnesium:12, iron:0.50, zinc:0.15, copper:0.22, vitA:4, vitC:75.00, vitB1:0.05, vitB2:0.03, fiber:0.6, water:91.3, refuse:38, ash:0.4 },
+{ name: "19. Lemons sweet", name2: "ليمون حلو", energy:37, protein:0.6, fat:0.5, carbs:7.6, sodium:6, potassium:140, calcium:29, phosphorus:20, magnesium:11, iron:0.35, zinc:0.24, copper:0.23, vitA:4, vitC:36, vitB1:0.03, vitB2:0.02, fiber:0.4, water:90.6, refuse:36, ash:0.3 },
+{ name: "20. Lime", name2: "ليمون بلدي", energy:33, protein:0.6, fat:0.3, carbs:6.9, sodium:5, potassium:160, calcium:27, phosphorus:22, magnesium:15, iron:0.40, zinc:0.12, copper:0.21, vitA:0, vitC:50, vitB1:0.04, vitB2:0.01, fiber:0.7, water:91.1, refuse:42, ash:0.4 },
+{ name: "21. Loquate", name2: "بشملة", energy:51, protein:0.3, fat:0.6, carbs:11.0, sodium:12, potassium:238, calcium:15, phosphorus:25, magnesium:0, iron:0.43, zinc:0, copper:0, vitA:250, vitC:5, vitB1:0, vitB2:0, fiber:0.7, water:87.0, refuse:50, ash:0.4 },
+{ name: "22. Mandarin", name2: "يوسفي", energy:48, protein:0.7, fat:0.2, carbs:10.8, sodium:7, potassium:147, calcium:39, phosphorus:22, magnesium:16, iron:0.50, zinc:0.40, copper:0.04, vitA:13, vitC:26, vitB1:0.09, vitB2:0.03, fiber:0.9, water:86.9, refuse:31, ash:0.5 },
+{ name: "23. Mangos", name2: "مانجو", energy:68, protein:0.8, fat:0.3, carbs:15.5, sodium:10, potassium:200, calcium:15, phosphorus:17, magnesium:8, iron:0.50, zinc:0.18, copper:0.11, vitA:250, vitC:30, vitB1:0.04, vitB2:0.04, fiber:1.1, water:81.8, refuse:43, ash:0.5 },
+{ name: "24. Melons", name2: "كانتالوب", energy:30, protein:0.8, fat:0.2, carbs:6.3, sodium:8, potassium:270, calcium:10, phosphorus:14, magnesium:8, iron:0.40, zinc:0.20, copper:0.12, vitA:18, vitC:22, vitB1:0.05, vitB2:0.03, fiber:0.6, water:91.5, refuse:28, ash:0.6 },
+{ name: "25. Mulberry", name2: "توت", energy:76, protein:1.6, fat:0.5, carbs:16.3, sodium:25, potassium:236, calcium:55, phosphorus:35, magnesium:17, iron:1.80, zinc:1.30, copper:0.06, vitA:3, vitC:10, vitB1:0.05, vitB2:0.07, fiber:1.2, water:79.6, refuse:5, ash:0.8 },
+{ name: "26. Oranges", name2: "برتقال", energy:56, protein:1.1, fat:0.3, carbs:12.1, sodium:3, potassium:181, calcium:37, phosphorus:28, magnesium:7, iron:0.30, zinc:0.20, copper:0.07, vitA:8, vitC:55, vitB1:0.08, vitB2:0.04, fiber:0.6, water:85.5, refuse:28, ash:0.4 },
+{ name: "27. Papaya", name2: "باباي", energy:44, protein:0.6, fat:0.2, carbs:10.0, sodium:5, potassium:237, calcium:25, phosphorus:18, magnesium:22, iron:0.57, zinc:0.30, copper:0, vitA:124, vitC:59, vitB1:0.03, vitB2:0.03, fiber:0.6, water:88.0, refuse:25, ash:0.6 },
+{ name: "28. Peaches", name2: "خوخ", energy:51, protein:0.7, fat:0.2, carbs:11.7, sodium:3, potassium:280, calcium:15, phosphorus:22, magnesium:11, iron:0.80, zinc:0.20, copper:0.04, vitA:43, vitC:12, vitB1:0.02, vitB2:0.04, fiber:0.7, water:86.2, refuse:11, ash:0.5 },
+{ name: "29. Pears", name2: "كمثرى", energy:58, protein:0.3, fat:0.2, carbs:13.7, sodium:5, potassium:144, calcium:10, phosphorus:12, magnesium:10, iron:0.40, zinc:0.14, copper:0.12, vitA:2, vitC:2.00, vitB1:0.03, vitB2:0.05, fiber:1.3, water:83.8, refuse:22, ash:0.7 },
+{ name: "30. Persimmon", name2: "كاكا", energy:85, protein:0.9, fat:0.5, carbs:19.3, sodium:4, potassium:179, calcium:12, phosphorus:22, magnesium:10, iron:0.40, zinc:0.14, copper:0.11, vitA:157, vitC:12.00, vitB1:0.05, vitB2:0.03, fiber:1.0, water:77.0, refuse:30, ash:1.3 },
+{ name: "31. Pineapple", name2: "أناناس", energy:55, protein:0.5, fat:0.2, carbs:12.7, sodium:3, potassium:219, calcium:15, phosphorus:12, magnesium:16, iron:0.55, zinc:0.22, copper:0.06, vitA:8, vitC:15, vitB1:0.10, vitB2:0.05, fiber:0.5, water:85.7, refuse:46, ash:0.4 },
+{ name: "32. Plums", name2: "برقوق", energy:50, protein:0.7, fat:0.2, carbs:11.3, sodium:2, potassium:260, calcium:19, phosphorus:21, magnesium:11, iron:0.60, zinc:0.05, copper:0.08, vitA:71, vitC:5, vitB1:0.04, vitB2:0.03, fiber:0.6, water:86.8, refuse:15, ash:0.4 },
+{ name: "33. Pomegranate", name2: "رمان", energy:68, protein:0.7, fat:0.4, carbs:15.5, sodium:5, potassium:280, calcium:15, phosphorus:30, magnesium:8, iron:0.30, zinc:0.14, copper:0.07, vitA:2, vitC:16, vitB1:0.08, vitB2:0.06, fiber:2.1, water:80.7, refuse:40, ash:0.6 },
+{ name: "34. Prickly pears", name2: "تين شوكي", energy:31, protein:1.0, fat:0.9, carbs:4.8, sodium:5, potassium:150, calcium:50, phosphorus:35, magnesium:18, iron:1.40, zinc:0.72, copper:0.24, vitA:13, vitC:18, vitB1:0.03, vitB2:0.04, fiber:6.5, water:86.5, refuse:45, ash:0.3 },
+{ name: "35. Prunes, dried", name2: "قراصيا", energy:299, protein:2.3, fat:0.5, carbs:71.2, sodium:12, potassium:850, calcium:41, phosphorus:61, magnesium:0, iron:2.20, zinc:0.50, copper:0, vitA:145, vitC:2, vitB1:0.12, vitB2:0.25, fiber:2.5, water:22.5, refuse:0, ash:1.0 },
+{ name: "36. Raisins", name2: "زبيب", energy:320, protein:2.4, fat:0.3, carbs:76.9, sodium:30, potassium:740, calcium:63, phosphorus:90, magnesium:34, iron:1.64, zinc:0.16, copper:0.18, vitA:0, vitC:0, vitB1:0.12, vitB2:0.09, fiber:1.6, water:17.0, refuse:0, ash:1.8 },
+{ name: "37. Raspberries", name2: "توت شوكي", energy:60, protein:1.3, fat:0.5, carbs:12.5, sodium:2, potassium:155, calcium:30, phosphorus:27, magnesium:25, iron:1.20, zinc:0.35, copper:0.11, vitA:0, vitC:22, vitB1:0.04, vitB2:0.07, fiber:1.5, water:83.5, refuse:5, ash:0.7 },
+{ name: "38. Strawberries", name2: "فراولة", energy:34, protein:0.8, fat:0.4, carbs:6.7, sodium:2, potassium:185, calcium:26, phosphorus:24, magnesium:15, iron:0.90, zinc:0.10, copper:0.11, vitA:6, vitC:40, vitB1:0.04, vitB2:0.05, fiber:1.2, water:90.3, refuse:7, ash:0.6 },
+{ name: "39. Sycamore", name2: "جميز", energy:66, protein:0.9, fat:0.3, carbs:15.0, sodium:9, potassium:183, calcium:19, phosphorus:0, magnesium:0, iron:1.70, zinc:0, copper:0, vitA:0, vitC:13, vitB1:0.03, vitB2:0.09, fiber:0.5, water:82.0, refuse:2, ash:1.3 },
+{ name: "40. Watermelons", name2: "بطيخ", energy:26, protein:0.4, fat:0.1, carbs:5.9, sodium:2, potassium:90, calcium:6, phosphorus:11, magnesium:7, iron:0.40, zinc:0.40, copper:0.06, vitA:6, vitC:5, vitB1:0.03, vitB2:0.04, fiber:0.4, water:92.8, refuse:48, ash:0.4 },
+{ name: "SWEETS AND CONFECTIONARY", name2: "حلويات وسكريات", layer: "none" },
+{ name: "1. Candy, Assalia", name2: "حلوى أصيلة", energy:387, protein:1.6, fat:0.7, carbs:93.6, sodium:30, potassium:0, calcium:26, phosphorus:0, magnesium:0, iron:7.20, zinc:0.63, copper:0, vitA:0, vitC:0, vitB1:0.20, vitB2:0.04, fiber:0.0, water:2.5, refuse:0, ash:1.6 },
+{ name: "2. Candy, fruit flavor (hard)", name2: "حلوى فواكه صلبة", energy:392, protein:0.0, fat:0.0, carbs:98.0, sodium:75, potassium:10, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:1.5, refuse:0, ash:0.5 },
+{ name: "3. Candy, Folia", name2: "حلوى فولية", energy:444, protein:7.8, fat:12.0, carbs:76.1, sodium:77, potassium:0, calcium:19, phosphorus:0, magnesium:0, iron:0.75, zinc:0.74, copper:0, vitA:20, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:2.3, refuse:0, ash:0.9 },
+{ name: "4. Candy, Homosia", name2: "حلوى حمصية", energy:387, protein:6.5, fat:1.7, carbs:86.5, sodium:27, potassium:405, calcium:77, phosphorus:215, magnesium:0, iron:2.30, zinc:1.70, copper:0, vitA:9, vitC:0, vitB1:0.24, vitB2:0.10, fiber:0.9, water:3.5, refuse:0, ash:0.9 },
+{ name: "5. Candy, jelly beans", name2: "حلوى جيلي", energy:353, protein:2.6, fat:0.3, carbs:84.9, sodium:46, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0.00, vitB1:0.00, vitB2:0.00, fiber:0.0, water:12.0, refuse:0, ash:0.2 },
+{ name: "6. Candy, Koozassal", name2: "حلوى قوزحل", energy:387, protein:2.4, fat:0.5, carbs:93.3, sodium:33, potassium:0, calcium:41, phosphorus:0, magnesium:0, iron:9.20, zinc:0.87, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:0.0, water:2.3, refuse:0, ash:1.5 },
+{ name: "7. Candy, Malban", name2: "ملبن", energy:382, protein:0.8, fat:0.5, carbs:93.5, sodium:40, potassium:0, calcium:9, phosphorus:0, magnesium:0, iron:0.05, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:5.0, refuse:0, ash:0.2 },
+{ name: "8. Candy, Nogha with nuts", name2: "نوجا بالمكسرات", energy:397, protein:7.7, fat:3.3, carbs:84.2, sodium:66, potassium:0, calcium:90, phosphorus:0, magnesium:0, iron:1.60, zinc:1.50, copper:0, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:3.7, refuse:0, ash:1.1 },
+{ name: "9. Candy, Semsemia", name2: "سمسمية", energy:443, protein:6.0, fat:12.0, carbs:77.7, sodium:16, potassium:0, calcium:177, phosphorus:0, magnesium:0, iron:2.80, zinc:2.10, copper:0, vitA:5, vitC:0, vitB1:0, vitB2:0, fiber:1.3, water:1.9, refuse:0, ash:1.1 },
+{ name: "10. Candy, Toffee", name2: "توفي", energy:392, protein:4.0, fat:4.0, carbs:85.0, sodium:178, potassium:122, calcium:105, phosphorus:0, magnesium:0, iron:0.30, zinc:0.20, copper:0, vitA:0, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:5.0, refuse:0, ash:2.0 },
+{ name: "11. Chewing gum", name2: "لبان", energy:320, protein:0, fat:0, carbs:80.0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:0, refuse:0, ash:0 },
+{ name: "12. Chocolate, milk", name2: "شوكولاتة باللبن", energy:513, protein:8.0, fat:27.0, carbs:59.5, sodium:142, potassium:373, calcium:170, phosphorus:202, magnesium:45, iron:1.40, zinc:0.20, copper:0, vitA:0, vitC:0, vitB1:0.06, vitB2:0.21, fiber:1.0, water:2.5, refuse:0, ash:2.0 },
+{ name: "13. Chocolate, coconuts", name2: "شوكولاتة بجوز الهند", energy:469, protein:4.0, fat:20.0, carbs:68.2, sodium:155, potassium:300, calcium:73, phosphorus:130, magnesium:40, iron:1.20, zinc:0.30, copper:0, vitA:0, vitC:0, vitB1:0.04, vitB2:0.10, fiber:1.3, water:5.3, refuse:0, ash:1.2 },
+{ name: "14. Chocolate, nuts", name2: "شوكولاتة بالمكسرات", energy:530, protein:9.3, fat:30.0, carbs:55.6, sodium:103, potassium:310, calcium:132, phosphorus:234, magnesium:12, iron:1.60, zinc:0.60, copper:0, vitA:0, vitC:0, vitB1:0.09, vitB2:0.40, fiber:1.1, water:2.1, refuse:0, ash:1.9 },
+{ name: "15. Corn syrup", name2: "شراب ذرة", energy:317, protein:0, fat:0, carbs:79.3, sodium:20, potassium:3, calcium:8, phosphorus:16, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:20.5, refuse:0, ash:0.2 },
+{ name: "16. Halawa Tehinia", name2: "حلاوة طحينية", energy:520, protein:11.2, fat:27.5, carbs:57.0, sodium:22, potassium:95, calcium:42, phosphorus:386, magnesium:20, iron:3.00, zinc:2.20, copper:0.40, vitA:0, vitC:0, vitB1:0.42, vitB2:0.12, fiber:1.2, water:2.1, refuse:0, ash:1.0 },
+{ name: "17. Halawa Tehinia with nuts", name2: "حلاوة طحينية بالمكسرات", energy:519, protein:12.1, fat:28.0, carbs:54.6, sodium:48, potassium:0, calcium:76, phosphorus:0, magnesium:0, iron:3.20, zinc:0, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:2.0, water:1.8, refuse:0, ash:1.5 },
+{ name: "18. Honey", name2: "عسل", energy:329, protein:0.3, fat:0, carbs:82.0, sodium:6, potassium:50, calcium:11, phosphorus:10, magnesium:4, iron:0.60, zinc:0.08, copper:0.04, vitA:0, vitC:3.00, vitB1:0.02, vitB2:0.05, fiber:0, water:17.4, refuse:0, ash:0.3 },
+{ name: "19. Jams", name2: "مربى", energy:283, protein:0.7, fat:0.1, carbs:69.7, sodium:14, potassium:95, calcium:16, phosphorus:10, magnesium:9, iron:1.20, zinc:0.03, copper:0.20, vitA:0, vitC:9, vitB1:0.02, vitB2:0.04, fiber:0.3, water:28.8, refuse:0, ash:0.4 },
+{ name: "20. Jelly powder", name2: "بودرة جيلي", energy:390, protein:10.0, fat:0, carbs:87.4, sodium:325, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:1.8, refuse:0, ash:0.8 },
+{ name: "21. Molasses", name2: "عسل أسود", energy:280, protein:0.0, fat:0.0, carbs:70.0, sodium:88, potassium:1400, calcium:29, phosphorus:0, magnesium:0, iron:5.71, zinc:0.68, copper:1.80, vitA:0, vitC:0, vitB1:0.07, vitB2:0.13, fiber:0.0, water:26.0, refuse:0, ash:4.0 },
+{ name: "22. Oriental Baklava", name2: "بقلاوة", energy:450, protein:4.8, fat:23.0, carbs:56.0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:15.0, refuse:0, ash:0.7 },
+{ name: "23. Oriental Baklava (assorted)", name2: "بقلاوة مشكلة", energy:531, protein:6.3, fat:34.3, carbs:49.3, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.9, water:8.2, refuse:0, ash:1.0 },
+{ name: "24. Oriental Balah El-sham", name2: "بلح الشام", energy:420, protein:5.3, fat:12.7, carbs:71.2, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.4, water:10.0, refuse:0, ash:0.4 },
+{ name: "25. Oriental Basbusa", name2: "بسبوسة", energy:355, protein:4.9, fat:6.0, carbs:70.3, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:17.5, refuse:0, ash:0.6 },
+{ name: "26. Oriental Basbusa, nuts", name2: "بسبوسة بالمكسرات", energy:375, protein:5.4, fat:8.0, carbs:70.3, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:15.0, refuse:0, ash:0.5 },
+{ name: "27. Oriental Eish saraya (cream)", name2: "عيش السرايا", energy:426, protein:2.5, fat:12.5, carbs:75.9, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:7.7, refuse:0, ash:0.9 },
+{ name: "28. Oriental Gohraiba", name2: "غريبة", energy:533, protein:5.5, fat:31.0, carbs:58.0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:4.3, refuse:0, ash:0.5 },
+{ name: "29. Oriental Kaak Eid", name2: "كحك العيد", energy:518, protein:7.0, fat:27.6, carbs:60.5, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:3.9, refuse:0, ash:0.5 },
+{ name: "30. Oriental Kataif", name2: "قطايف", energy:348, protein:5.0, fat:12.8, carbs:53.1, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:28.0, refuse:0, ash:0.5 },
+{ name: "31. Oriental Kunafa, cream", name2: "كنافة بالقشطة", energy:361, protein:3.0, fat:14.5, carbs:54.5, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:27.2, refuse:0, ash:0.3 },
+{ name: "32. Oriental Kunafa, nuts", name2: "كنافة بالمكسرات", energy:487, protein:5.8, fat:23.7, carbs:62.5, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.8, water:6.6, refuse:0, ash:0.6 },
+{ name: "33. Oriental Lukmet El-Kady", name2: "لقمة القاضي", energy:396, protein:3.9, fat:9.5, carbs:73.7, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:11.9, refuse:0, ash:0.5 },
+{ name: "34. Oriental Maamoul", name2: "معمول", energy:500, protein:6.0, fat:24.3, carbs:64.3, sodium:171, potassium:0, calcium:76, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.0, water:3.3, refuse:0, ash:1.1 },
+{ name: "35. Sugar, sucrose", name2: "سكر", energy:398, protein:0.0, fat:0.0, carbs:99.5, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:0.5, refuse:0, ash:0.0 },
+{ name: "36. Sugar, fructose", name2: "سكر فركتوز", energy:396, protein:0, fat:0, carbs:98.9, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:1.0, refuse:0, ash:0.1 },
+{ name: "37. Sweeteners", name2: "محليات", energy:399, protein:0.0, fat:0.9, carbs:97.6, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:1.5, refuse:0, ash:0.0 },
+{ name: "38. Topping (Chocolate)", name2: "صوص شوكولاتة", energy:400, protein:1.9, fat:20.7, carbs:51.5, sodium:0, potassium:180, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:24.2, refuse:0, ash:1.7 },
+{ name: "MEAT, POULTRY AND MEAT-BASED FOODS", name2: "لحوم ودواجن ومنتجاتها", layer: "none" },
+{ name: "1. Beef, Basterma", name2: "بسطرمة", energy:201, protein:28.6, fat:5.8, carbs:8.5, sodium:2200, potassium:285, calcium:105, phosphorus:318, magnesium:36, iron:6.90, zinc:7.50, copper:0.72, vitA:13, vitC:0, vitB1:0.15, vitB2:0.27, fiber:1.6, water:47.2, refuse:0, ash:8.3 },
+{ name: "2. Beef, Basterma meat", name2: "لحم بسطرمة", energy:156, protein:29.9, fat:4.0, carbs:0.0, sodium:1500, potassium:212, calcium:45, phosphorus:270, magnesium:29, iron:4.00, zinc:7.10, copper:0.15, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:58.6, refuse:0, ash:7.5 },
+{ name: "3. Beef, brain", name2: "مخ", energy:121, protein:10.4, fat:8.5, carbs:0.6, sodium:122, potassium:225, calcium:10, phosphorus:374, magnesium:15, iron:1.40, zinc:1.20, copper:0.24, vitA:83, vitC:12, vitB1:0.18, vitB2:0.24, fiber:0.0, water:79.3, refuse:0, ash:1.2 },
+{ name: "4. Beef, brain (fried)", name2: "مخ مقلي", energy:251, protein:13.7, fat:13.9, carbs:17.7, sodium:665, potassium:273, calcium:87, phosphorus:0, magnesium:0, iron:1.52, zinc:1.09, copper:0.30, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:53.0, refuse:0, ash:1.7 },
+{ name: "5. Beef, burger", name2: "برجر", energy:256, protein:18.0, fat:20.0, carbs:1.0, sodium:613, potassium:276, calcium:75, phosphorus:166, magnesium:19, iron:2.80, zinc:3.50, copper:0.24, vitA:0, vitC:0.00, vitB1:0.05, vitB2:0.18, fiber:0.0, water:59.4, refuse:0, ash:1.6 },
+{ name: "6. Beef, burger (grilled)", name2: "برجر مشوي", energy:263, protein:21.1, fat:19.0, carbs:2.0, sodium:750, potassium:150, calcium:31, phosphorus:0, magnesium:0, iron:3.10, zinc:4.00, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:0.0, water:55.3, refuse:0, ash:2.6 },
+{ name: "7. Beef, frankfurter", name2: "سجق", energy:224, protein:15.2, fat:16.1, carbs:4.6, sodium:1052, potassium:230, calcium:68, phosphorus:127, magnesium:74, iron:2.50, zinc:3.70, copper:0.07, vitA:0, vitC:0, vitB1:0.16, vitB2:0.20, fiber:1.0, water:60.0, refuse:0, ash:3.1 },
+{ name: "8. Beef, head", name2: "رأس بقري", energy:212, protein:20.2, fat:14.5, carbs:0.1, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:64.0, refuse:73, ash:1.2 },
+{ name: "9. Beef, head meat (boiled)", name2: "لحم رأس بقري مسلوق", energy:239, protein:25.1, fat:15.2, carbs:0.4, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:5.50, zinc:4.40, copper:0.28, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:57.4, refuse:0, ash:1.9 },
+{ name: "10. Beef, heart", name2: "قلب بقري", energy:112, protein:16.5, fat:4.3, carbs:1.7, sodium:90, potassium:310, calcium:12, phosphorus:288, magnesium:17, iron:4.60, zinc:2.00, copper:0.41, vitA:5, vitC:5, vitB1:0.32, vitB2:0.92, fiber:0.0, water:76.5, refuse:0, ash:1.0 },
+{ name: "11. Beef, kidneys", name2: "كلاوي", energy:121, protein:16.5, fat:5.8, carbs:0.8, sodium:184, potassium:215, calcium:10, phosphorus:234, magnesium:12, iron:5.80, zinc:1.80, copper:0.41, vitA:266, vitC:10, vitB1:0.27, vitB2:1.80, fiber:0.0, water:75.9, refuse:0, ash:1.0 },
+{ name: "12. Beef, knuckles", name2: "عرق بقري", energy:137, protein:23.0, fat:5.0, carbs:0.0, sodium:62, potassium:134, calcium:0, phosphorus:0, magnesium:0, iron:0.40, zinc:1.60, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:71.0, refuse:65, ash:1.0 },
+{ name: "13. Beef, liver", name2: "كبدة", energy:132, protein:19.5, fat:4.0, carbs:4.4, sodium:88, potassium:303, calcium:10, phosphorus:352, magnesium:14, iron:7.80, zinc:7.70, copper:0.80, vitA:12121, vitC:25, vitB1:0.26, vitB2:3.10, fiber:0.0, water:70.5, refuse:0, ash:1.6 },
+{ name: "14. Beef, luncheon", name2: "لانشون بقري", energy:155, protein:16.3, fat:7.5, carbs:5.6, sodium:1250, potassium:222, calcium:25, phosphorus:200, magnesium:17, iron:2.60, zinc:4.00, copper:0.10, vitA:0, vitC:0, vitB1:0.25, vitB2:0.24, fiber:1.2, water:66.3, refuse:0, ash:3.1 },
+{ name: "15. Beef, lung", name2: "رئة", energy:88, protein:17.1, fat:2.2, carbs:0.0, sodium:50, potassium:218, calcium:10, phosphorus:204, magnesium:12, iron:5.80, zinc:2.40, copper:0.04, vitA:46, vitC:0, vitB1:0.07, vitB2:0.28, fiber:0.0, water:79.5, refuse:0, ash:1.2 },
+{ name: "16. Beef, meat", name2: "لحم بقري", energy:186, protein:19.6, fat:11.9, carbs:0.0, sodium:72, potassium:375, calcium:15, phosphorus:171, magnesium:22, iron:3.40, zinc:4.80, copper:0.10, vitA:5, vitC:0, vitB1:0.07, vitB2:0.11, fiber:0.0, water:67.4, refuse:0, ash:1.1 },
+{ name: "17. Beef, meat ground", name2: "لحم مفروم", energy:216, protein:18.0, fat:16.0, carbs:0.0, sodium:69, potassium:210, calcium:14, phosphorus:180, magnesium:17, iron:2.70, zinc:4.00, copper:0.11, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:0.0, water:65.0, refuse:0, ash:1.0 },
+{ name: "18. Beef, meat (Kofta, fried)", name2: "كفتة مقلية", energy:245, protein:17.5, fat:18.1, carbs:2.9, sodium:418, potassium:155, calcium:12, phosphorus:196, magnesium:0, iron:2.50, zinc:0.95, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.2, water:60.0, refuse:0, ash:1.3 },
+{ name: "19. Beef, meat (Kofta, grilled)", name2: "كفتة مشوية", energy:271, protein:21.2, fat:18.2, carbs:5.5, sodium:525, potassium:122, calcium:35, phosphorus:0, magnesium:0, iron:2.43, zinc:2.75, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:52.0, refuse:0, ash:3.1 },
+{ name: "20. Beef, meat (Kofta/rice)", name2: "كفتة بالأرز", energy:149, protein:10.6, fat:7.0, carbs:11.0, sodium:418, potassium:122, calcium:20, phosphorus:122, magnesium:0, iron:1.70, zinc:1.90, copper:0.09, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.6, water:70.0, refuse:0, ash:0.8 },
+{ name: "21. Beef, meat (Kubeba, fried)", name2: "كبيبة مقلية", energy:237, protein:11.5, fat:8.8, carbs:28.0, sodium:628, potassium:290, calcium:9, phosphorus:0, magnesium:17, iron:2.50, zinc:1.80, copper:0.14, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.7, water:48.2, refuse:0, ash:2.8 },
+{ name: "22. Beef meat (brown sauce)", name2: "لحم بصلصة بنية", energy:159, protein:14.0, fat:11.0, carbs:0.9, sodium:412, potassium:315, calcium:20, phosphorus:155, magnesium:0, iron:1.60, zinc:2.20, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.3, water:72.1, refuse:0, ash:1.7 },
+{ name: "23. Beef, meat corned (canned)", name2: "لحم كورند معلب", energy:213, protein:24.8, fat:11.8, carbs:1.9, sodium:880, potassium:152, calcium:12, phosphorus:150, magnesium:17, iron:3.30, zinc:4.50, copper:0.26, vitA:0, vitC:0, vitB1:0.02, vitB2:0.18, fiber:0.0, water:60.0, refuse:0, ash:1.5 },
+{ name: "24. Beef, sausage", name2: "سجق بقري", energy:312, protein:15.0, fat:24.0, carbs:9.0, sodium:810, potassium:175, calcium:35, phosphorus:172, magnesium:16, iron:1.40, zinc:1.60, copper:0.16, vitA:0, vitC:0, vitB1:0.05, vitB2:0.11, fiber:0.0, water:50.0, refuse:0, ash:2.0 },
+{ name: "25. Beef, sausage grilled", name2: "سجق مشوي", energy:291, protein:17.0, fat:18.5, carbs:14.0, sodium:1090, potassium:180, calcium:45, phosphorus:210, magnesium:17, iron:1.80, zinc:1.70, copper:0.26, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:48.0, refuse:0, ash:2.5 },
+{ name: "26. Beef, spleen", name2: "طحال", energy:97, protein:18.0, fat:2.1, carbs:1.5, sodium:108, potassium:415, calcium:9, phosphorus:218, magnesium:11, iron:10.60, zinc:2.40, copper:0.12, vitA:0, vitC:0, vitB1:0.12, vitB2:0.34, fiber:0.0, water:77.0, refuse:0, ash:1.4 },
+{ name: "27. Beef, tongue", name2: "لسان", energy:201, protein:16.8, fat:14.6, carbs:0.6, sodium:88, potassium:304, calcium:10, phosphorus:174, magnesium:12, iron:4.60, zinc:3.10, copper:0.05, vitA:0, vitC:0, vitB1:0.12, vitB2:0.28, fiber:0.0, water:67.0, refuse:0, ash:1.0 },
+{ name: "28. Beef, tongue boiled", name2: "لسان مسلوق", energy:298, protein:23.4, fat:22.1, carbs:1.3, sodium:124, potassium:131, calcium:25, phosphorus:201, magnesium:16, iron:3.00, zinc:2.00, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:52.0, refuse:11, ash:1.2 },
+{ name: "29. Buffalo, meat", name2: "لحم جاموسي", energy:210, protein:18.8, fat:15.0, carbs:0.0, sodium:63, potassium:370, calcium:25, phosphorus:180, magnesium:30, iron:4.20, zinc:3.60, copper:0.24, vitA:0, vitC:0.00, vitB1:0.21, vitB2:0.35, fiber:0.0, water:65.4, refuse:0, ash:0.8 },
+{ name: "30. Camel, liver", name2: "كبدة جمل", energy:143, protein:20.7, fat:4.4, carbs:5.2, sodium:37, potassium:150, calcium:35, phosphorus:0, magnesium:13, iron:7.00, zinc:2.20, copper:0.90, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:68.0, refuse:0, ash:1.7 },
+{ name: "31. Camel, meat", name2: "لحم جمل", energy:108, protein:19.0, fat:3.6, carbs:0.0, sodium:187, potassium:347, calcium:15, phosphorus:160, magnesium:12, iron:7.80, zinc:8.20, copper:1.22, vitA:8, vitC:0, vitB1:0.38, vitB2:0.76, fiber:0.0, water:76.2, refuse:0, ash:1.2 },
+{ name: "32. Chicken, frankfurter", name2: "سجق فراخ", energy:221, protein:18.1, fat:15.0, carbs:3.3, sodium:995, potassium:258, calcium:18, phosphorus:164, magnesium:0, iron:1.75, zinc:1.87, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.1, water:59.5, refuse:0, ash:3.0 },
+{ name: "33. Chicken, gizzard", name2: "قوانص", energy:106, protein:20.5, fat:2.3, carbs:0.7, sodium:65, potassium:240, calcium:10, phosphorus:105, magnesium:0, iron:2.90, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0.02, vitB2:0.20, fiber:0.0, water:75.0, refuse:0, ash:1.5 },
+{ name: "34. Chicken, liver", name2: "كبدة فراخ", energy:122, protein:17.6, fat:4.6, carbs:2.5, sodium:45, potassium:166, calcium:20, phosphorus:240, magnesium:13, iron:10.50, zinc:3.50, copper:0.50, vitA:7500, vitC:20, vitB1:0.35, vitB2:2.80, fiber:0.0, water:73.6, refuse:0, ash:1.7 },
+{ name: "35. Chicken, luncheon", name2: "لانشون فراخ", energy:144, protein:18.0, fat:5.5, carbs:5.5, sodium:1003, potassium:300, calcium:20, phosphorus:0, magnesium:0, iron:1.06, zinc:0.91, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.5, water:67.5, refuse:0, ash:2.0 },
+{ name: "36. Chicken, boiled", name2: "فراخ مسلوقة", energy:193, protein:21.6, fat:11.7, carbs:0.3, sodium:91, potassium:206, calcium:14, phosphorus:190, magnesium:26, iron:2.30, zinc:2.10, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:65.2, refuse:30, ash:1.2 },
+{ name: "37. Chicken, fried", name2: "فراخ مقلية", energy:316, protein:22.4, fat:22.2, carbs:6.6, sodium:540, potassium:348, calcium:15, phosphorus:0, magnesium:0, iron:1.23, zinc:1.37, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:46.8, refuse:0, ash:2.0 },
+{ name: "38. Chicken, grilled", name2: "فراخ مشوية", energy:213, protein:21.2, fat:13.8, carbs:0.9, sodium:86, potassium:311, calcium:16, phosphorus:180, magnesium:25, iron:2.00, zinc:2.20, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:63.0, refuse:40, ash:1.1 },
+{ name: "39. Chicken, meat (dark)", name2: "لحم فراخ غامق", energy:121, protein:19.0, fat:5.0, carbs:0.0, sodium:67, potassium:250, calcium:12, phosphorus:186, magnesium:17, iron:1.60, zinc:2.12, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:75.1, refuse:0, ash:0.9 },
+{ name: "40. Chicken, meat (light)", name2: "لحم فراخ فاتح", energy:109, protein:20.5, fat:3.0, carbs:0.0, sodium:58, potassium:330, calcium:11, phosphorus:214, magnesium:19, iron:1.10, zinc:0.69, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:75.6, refuse:0, ash:0.9 },
+{ name: "41. Chicken, meat and skin", name2: "فراخ بالجلد", energy:214, protein:17.4, fat:16.0, carbs:0.0, sodium:77, potassium:340, calcium:11, phosphorus:194, magnesium:20, iron:1.60, zinc:2.00, copper:0.15, vitA:22, vitC:0.00, vitB1:0.13, vitB2:0.18, fiber:0.0, water:65.6, refuse:36, ash:1.0 },
+{ name: "42. Duck, meat and skin", name2: "بط بالجلد", energy:315, protein:15.4, fat:28.2, carbs:0.0, sodium:90, potassium:312, calcium:12, phosphorus:194, magnesium:18, iron:2.40, zinc:2.90, copper:0.35, vitA:0, vitC:0.00, vitB1:0.08, vitB2:0.25, fiber:0.0, water:55.2, refuse:32, ash:1.2 },
+{ name: "43. Goat, meat", name2: "لحم ماعز", energy:165, protein:18.4, fat:10.2, carbs:0.0, sodium:53, potassium:286, calcium:12, phosphorus:150, magnesium:14, iron:2.30, zinc:2.40, copper:0.08, vitA:0, vitC:0, vitB1:0.18, vitB2:0.26, fiber:0.0, water:70.3, refuse:0, ash:1.1 },
+{ name: "44. Goose, meat and skin", name2: "وز بالجلد", energy:346, protein:16.0, fat:31.3, carbs:0.0, sodium:80, potassium:440, calcium:18, phosphorus:190, magnesium:25, iron:1.50, zinc:1.70, copper:0.26, vitA:21, vitC:0, vitB1:0.08, vitB2:0.25, fiber:0.0, water:51.5, refuse:30, ash:1.2 },
+{ name: "45. Lamb, kidneys", name2: "كلاوي ضاني", energy:109, protein:16.0, fat:5.0, carbs:0.0, sodium:168, potassium:217, calcium:10, phosphorus:245, magnesium:12, iron:8.40, zinc:2.50, copper:0.42, vitA:100, vitC:8, vitB1:0, vitB2:0, fiber:0.0, water:78.0, refuse:0, ash:1.0 },
+{ name: "46. Lamb, liver", name2: "كبدة ضاني", energy:126, protein:19.9, fat:2.8, carbs:5.2, sodium:63, potassium:257, calcium:4, phosphorus:354, magnesium:12, iron:9.40, zinc:3.99, copper:1.40, vitA:12000, vitC:10, vitB1:0, vitB2:0, fiber:0.0, water:70.7, refuse:0, ash:1.4 },
+{ name: "47. Lamb, meat", name2: "لحم ضاني", energy:249, protein:16.5, fat:20.3, carbs:0.0, sodium:65, potassium:300, calcium:15, phosphorus:163, magnesium:15, iron:2.50, zinc:2.70, copper:0.60, vitA:9, vitC:0, vitB1:0.12, vitB2:0.19, fiber:0.0, water:62.2, refuse:0, ash:1.0 },
+{ name: "48. Lamb, meat (Kabab)", name2: "كاباب ضاني", energy:273, protein:23.0, fat:19.3, carbs:1.8, sodium:505, potassium:383, calcium:22, phosphorus:220, magnesium:32, iron:3.00, zinc:3.10, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:52.8, refuse:0, ash:3.1 },
+{ name: "49. Pigeon, meat and skin", name2: "حمام بالجلد", energy:251, protein:20.0, fat:19.0, carbs:0.0, sodium:58, potassium:275, calcium:27, phosphorus:276, magnesium:20, iron:2.20, zinc:2.40, copper:0.31, vitA:0, vitC:0, vitB1:0.10, vitB2:0.18, fiber:0.0, water:59.6, refuse:25, ash:1.4 },
+{ name: "50. Pork, meat", name2: "لحم خنزير", energy:354, protein:15.9, fat:32.3, carbs:0.0, sodium:62, potassium:315, calcium:10, phosphorus:172, magnesium:16, iron:1.90, zinc:1.80, copper:0.12, vitA:0, vitC:0, vitB1:0.65, vitB2:0.18, fiber:0.0, water:51.1, refuse:0, ash:0.7 },
+{ name: "51. Rabbit, meat", name2: "لحم أرنب", energy:133, protein:20.7, fat:5.6, carbs:0.0, sodium:72, potassium:345, calcium:15, phosphorus:234, magnesium:30, iron:1.60, zinc:1.60, copper:0.22, vitA:5, vitC:0, vitB1:0.08, vitB2:0.16, fiber:0.0, water:72.4, refuse:36, ash:1.3 },
+{ name: "52. Turkey, frankfurter", name2: "سجق رومي", energy:187, protein:19.0, fat:9.9, carbs:5.5, sodium:1009, potassium:274, calcium:73, phosphorus:0, magnesium:20, iron:1.15, zinc:1.23, copper:0.07, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:1.1, water:61.5, refuse:0, ash:3.0 },
+{ name: "53. Turkey, luncheon", name2: "لانشون رومي", energy:129, protein:20.0, fat:3.5, carbs:4.4, sodium:996, potassium:315, calcium:87, phosphorus:0, magnesium:34, iron:0.96, zinc:1.33, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:1.1, water:68.0, refuse:0, ash:3.0 },
+{ name: "54. Turkey, meat and skin", name2: "رومي بالجلد", energy:151, protein:21.0, fat:7.4, carbs:0.0, sodium:70, potassium:321, calcium:15, phosphorus:220, magnesium:20, iron:0.99, zinc:1.60, copper:0.18, vitA:0, vitC:0.00, vitB1:0.11, vitB2:0.12, fiber:0.0, water:70.4, refuse:30, ash:1.2 },
+{ name: "55. Veal, meat", name2: "لحم بتلو", energy:123, protein:18.7, fat:5.4, carbs:0.0, sodium:103, potassium:372, calcium:10, phosphorus:253, magnesium:27, iron:2.00, zinc:2.60, copper:0.03, vitA:3, vitC:0, vitB1:0.10, vitB2:0.20, fiber:0.0, water:75.1, refuse:0, ash:0.8 },
+
+{ name: "EGGS", name2: "بيض", layer: "none" },
+{ name: "1. Eggs, chicken, whole", name2: "بيض بلدي كامل", energy:149, protein:12.6, fat:10.8, carbs:0.3, sodium:155, potassium:130, calcium:62, phosphorus:218, magnesium:15, iron:2.50, zinc:1.50, copper:0.14, vitA:128, vitC:0, vitB1:0.14, vitB2:0.36, fiber:0.0, water:75.2, refuse:12, ash:1.1 },
+{ name: "2. Eggs, chicken, white", name2: "بياض بيض", energy:46, protein:11.0, fat:0.1, carbs:0.2, sodium:172, potassium:133, calcium:10, phosphorus:22, magnesium:10, iron:0.15, zinc:0.03, copper:0.04, vitA:0, vitC:0, vitB1:0.02, vitB2:0.21, fiber:0.0, water:88.0, refuse:0, ash:0.7 },
+{ name: "3. Eggs, chicken, yolk", name2: "صفار بيض", energy:343, protein:16.5, fat:30.2, carbs:1.2, sodium:44, potassium:89, calcium:150, phosphorus:586, magnesium:18, iron:5.00, zinc:4.00, copper:0.02, vitA:384, vitC:0, vitB1:0.28, vitB2:0.55, fiber:0.0, water:50.4, refuse:0, ash:1.7 },
+{ name: "4. Eggs, duck, whole", name2: "بيض بط", energy:177, protein:13.5, fat:13.3, carbs:0.7, sodium:115, potassium:233, calcium:58, phosphorus:217, magnesium:18, iron:3.50, zinc:1.40, copper:0.03, vitA:178, vitC:0, vitB1:0.14, vitB2:0.36, fiber:0.0, water:71.2, refuse:10, ash:1.3 },
+{ name: "5. Omelet (Ijaa)", name2: "عجة", energy:148, protein:9.9, fat:10.5, carbs:3.5, sodium:452, potassium:143, calcium:42, phosphorus:162, magnesium:0, iron:1.50, zinc:0.63, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.5, water:74.1, refuse:0, ash:1.5 },
+
+{ name: "FISH AND FISH-BASED FOODS", name2: "أسماك ومنتجاتها", layer: "none" },
+{ name: "1. Bream", name2: "دنيس", energy:100, protein:19.4, fat:2.4, carbs:0.3, sodium:55, potassium:180, calcium:127, phosphorus:101, magnesium:55, iron:1.21, zinc:0.40, copper:0.21, vitA:21, vitC:0, vitB1:0.02, vitB2:0.14, fiber:0.0, water:76.5, refuse:49, ash:1.4 },
+{ name: "2. Bream, golden", name2: "دنيس ذهبي", energy:79, protein:17.6, fat:1.0, carbs:0.0, sodium:64, potassium:215, calcium:128, phosphorus:186, magnesium:33, iron:0.94, zinc:1.00, copper:0.18, vitA:18, vitC:0, vitB1:0.16, vitB2:0.15, fiber:0.0, water:79.4, refuse:32, ash:2.0 },
+{ name: "3. Catfish, bayad", name2: "بياض", energy:102, protein:18.7, fat:3.0, carbs:0.0, sodium:62, potassium:155, calcium:116, phosphorus:318, magnesium:60, iron:1.05, zinc:0.60, copper:0.23, vitA:13, vitC:2, vitB1:0.10, vitB2:0.21, fiber:0.0, water:77.4, refuse:36, ash:0.9 },
+{ name: "4. Catfish, river", name2: "قراميط", energy:81, protein:16.4, fat:1.5, carbs:0.5, sodium:92, potassium:174, calcium:75, phosphorus:177, magnesium:43, iron:1.02, zinc:0.80, copper:0.24, vitA:17, vitC:0, vitB1:0.05, vitB2:0.20, fiber:0.0, water:80.5, refuse:57, ash:1.1 },
+{ name: "5. Catfish, scaled", name2: "قراميط بقشر", energy:112, protein:18.1, fat:4.0, carbs:0.8, sodium:90, potassium:158, calcium:103, phosphorus:340, magnesium:58, iron:1.01, zinc:1.10, copper:0.24, vitA:10, vitC:2.00, vitB1:0.11, vitB2:0.12, fiber:0.0, water:75.8, refuse:42, ash:1.3 },
+{ name: "6. Catfish, salted", name2: "قراميط مملح", energy:152, protein:21.7, fat:7.0, carbs:0.5, sodium:2210, potassium:188, calcium:132, phosphorus:350, magnesium:64, iron:1.15, zinc:0.80, copper:0.24, vitA:15, vitC:0.00, vitB1:0.06, vitB2:0.11, fiber:0.0, water:60.8, refuse:35, ash:10.0 },
+{ name: "7. Crab", name2: "كابوريا", energy:96, protein:18.0, fat:1.5, carbs:2.6, sodium:85, potassium:209, calcium:53, phosphorus:225, magnesium:0, iron:1.50, zinc:4.50, copper:0, vitA:0, vitC:0, vitB1:0.05, vitB2:0.10, fiber:0.0, water:77.0, refuse:83, ash:0.9 },
+{ name: "8. Eel, fish", name2: "ثعبان سمك", energy:166, protein:19.0, fat:10.0, carbs:0.0, sodium:70, potassium:220, calcium:30, phosphorus:210, magnesium:0, iron:0.80, zinc:0.50, copper:0, vitA:0, vitC:0, vitB1:0.20, vitB2:0.25, fiber:0.0, water:70.0, refuse:50, ash:1.0 },
+{ name: "9. Fish finger, fried", name2: "أصابع سمك مقلية", energy:252, protein:12.0, fat:13.4, carbs:20.9, sodium:490, potassium:275, calcium:74, phosphorus:222, magnesium:0, iron:1.01, zinc:0.40, copper:0.04, vitA:0, vitC:0, vitB1:0.09, vitB2:0.07, fiber:0.0, water:52.0, refuse:0, ash:1.7 },
+{ name: "10. Herring, smoked", name2: "رنجة مدخنة", energy:200, protein:20.0, fat:12.9, carbs:0.9, sodium:1056, potassium:257, calcium:66, phosphorus:254, magnesium:43, iron:1.53, zinc:1.20, copper:0.20, vitA:15, vitC:0, vitB1:0.02, vitB2:0.12, fiber:0.0, water:62.0, refuse:35, ash:4.2 },
+{ name: "11. Lizard fish", name2: "سمك سحلية", energy:95, protein:19.4, fat:1.5, carbs:0.9, sodium:66, potassium:243, calcium:181, phosphorus:227, magnesium:24, iron:0.83, zinc:1.20, copper:0.16, vitA:0, vitC:0, vitB1:0.14, vitB2:0.16, fiber:0.0, water:76.8, refuse:49, ash:1.4 },
+{ name: "12. Lizard fish, fried", name2: "سمك سحلية مقلي", energy:248, protein:23.2, fat:14.4, carbs:6.5, sodium:475, potassium:250, calcium:128, phosphorus:292, magnesium:45, iron:0.90, zinc:1.20, copper:0.18, vitA:0, vitC:0, vitB1:0.08, vitB2:0.01, fiber:0.0, water:53.0, refuse:20, ash:2.9 },
+{ name: "13. Mackerel, canned", name2: "ماكريل معلب", energy:215, protein:20.0, fat:15.0, carbs:0.1, sodium:152, potassium:349, calcium:10, phosphorus:283, magnesium:29, iron:1.93, zinc:0.61, copper:0.05, vitA:38, vitC:0, vitB1:0.09, vitB2:0.29, fiber:0.0, water:62.7, refuse:0, ash:2.2 },
+{ name: "14. Mullet", name2: "بوري", energy:133, protein:19.0, fat:6.3, carbs:0.0, sodium:88, potassium:280, calcium:21, phosphorus:208, magnesium:18, iron:1.50, zinc:1.53, copper:0.19, vitA:24, vitC:1, vitB1:0.07, vitB2:0.15, fiber:0.0, water:73.4, refuse:47, ash:1.3 },
+{ name: "15. Mullet, grilled", name2: "بوري مشوي", energy:151, protein:21.5, fat:6.7, carbs:1.2, sodium:100, potassium:195, calcium:37, phosphorus:209, magnesium:30, iron:1.20, zinc:0.90, copper:0.21, vitA:31, vitC:0, vitB1:0.05, vitB2:0.09, fiber:0.0, water:69.1, refuse:42, ash:1.5 },
+{ name: "16. Mullet, salted", name2: "بوري مملح (فسيخ)", energy:154, protein:20.8, fat:7.8, carbs:0.1, sodium:1805, potassium:200, calcium:38, phosphorus:205, magnesium:25, iron:1.21, zinc:1.00, copper:0.20, vitA:14, vitC:0, vitB1:0.05, vitB2:0.12, fiber:0.0, water:62.8, refuse:40, ash:8.5 },
+{ name: "17. Sardines", name2: "سردين", energy:156, protein:19.2, fat:8.8, carbs:0.0, sodium:91, potassium:212, calcium:34, phosphorus:210, magnesium:20, iron:0.92, zinc:0.80, copper:0.16, vitA:13, vitC:0.00, vitB1:0.11, vitB2:0.08, fiber:0.0, water:70.6, refuse:44, ash:1.4 },
+{ name: "18. Sardines, canned", name2: "سردين معلب", energy:227, protein:22.0, fat:15.4, carbs:0.1, sodium:630, potassium:257, calcium:320, phosphorus:354, magnesium:28, iron:3.00, zinc:2.90, copper:0.19, vitA:15, vitC:0.00, vitB1:0.04, vitB2:0.25, fiber:0.0, water:58.8, refuse:10, ash:3.7 },
+{ name: "19. Sardine, grilled", name2: "سردين مشوي", energy:180, protein:22.5, fat:9.2, carbs:1.7, sodium:107, potassium:220, calcium:86, phosphorus:220, magnesium:36, iron:1.00, zinc:0.90, copper:0.18, vitA:16, vitC:0, vitB1:0.07, vitB2:0.07, fiber:0.0, water:64.1, refuse:40, ash:2.5 },
+{ name: "20. Sardines, salted", name2: "سردين مملح", energy:218, protein:23.3, fat:13.5, carbs:0.8, sodium:1440, potassium:307, calcium:45, phosphorus:383, magnesium:30, iron:1.23, zinc:1.20, copper:0.18, vitA:15, vitC:0, vitB1:0.06, vitB2:0.06, fiber:0.0, water:56.6, refuse:34, ash:5.8 },
+{ name: "21. Shrimp", name2: "جمبري", energy:88, protein:19.5, fat:0.9, carbs:0.5, sodium:125, potassium:205, calcium:57, phosphorus:152, magnesium:40, iron:1.41, zinc:2.08, copper:0.06, vitA:15, vitC:0, vitB1:0.02, vitB2:0.10, fiber:0.0, water:77.8, refuse:65, ash:1.3 },
+{ name: "22. Shrimp, boiled", name2: "جمبري مسلوق", energy:116, protein:25.0, fat:1.1, carbs:1.5, sodium:77, potassium:250, calcium:65, phosphorus:0, magnesium:0, iron:1.42, zinc:2.90, copper:0.11, vitA:20, vitC:0, vitB1:0.04, vitB2:0.09, fiber:0.0, water:70.4, refuse:0, ash:2.0 },
+{ name: "23. Sole", name2: "سمك موسى", energy:88, protein:18.0, fat:1.6, carbs:0.3, sodium:85, potassium:210, calcium:15, phosphorus:158, magnesium:38, iron:0.90, zinc:1.00, copper:0.05, vitA:27, vitC:0, vitB1:0.11, vitB2:0.18, fiber:0.0, water:78.5, refuse:42, ash:1.6 },
+{ name: "24. Sole, fried", name2: "سمك موسى مقلي", energy:262, protein:21.5, fat:15.2, carbs:9.8, sodium:229, potassium:225, calcium:16, phosphorus:0, magnesium:0, iron:1.10, zinc:1.50, copper:0.12, vitA:31, vitC:0, vitB1:0.06, vitB2:0.10, fiber:0.0, water:50.5, refuse:33, ash:3.0 },
+{ name: "25. Tilapia", name2: "بلطي", energy:94, protein:19.0, fat:2.0, carbs:0.0, sodium:85, potassium:280, calcium:92, phosphorus:197, magnesium:32, iron:1.90, zinc:0.80, copper:0.05, vitA:25, vitC:0, vitB1:0.08, vitB2:0.15, fiber:0.0, water:77.8, refuse:44, ash:1.2 },
+{ name: "26. Tilapia, fried", name2: "بلطي مقلي", energy:233, protein:20.0, fat:15.0, carbs:4.4, sodium:364, potassium:116, calcium:72, phosphorus:0, magnesium:0, iron:1.20, zinc:1.00, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:58.4, refuse:29, ash:2.2 },
+{ name: "27. Tilapia, grilled", name2: "بلطي مشوي", energy:121, protein:22.5, fat:2.6, carbs:1.9, sodium:95, potassium:205, calcium:0, phosphorus:129, magnesium:0, iron:1.10, zinc:0.90, copper:0.18, vitA:25, vitC:0, vitB1:0.05, vitB2:0.09, fiber:0.0, water:71.0, refuse:25, ash:2.0 },
+{ name: "28. Tuna canned", name2: "تونة معلب", energy:267, protein:24.6, fat:18.5, carbs:0.4, sodium:450, potassium:285, calcium:10, phosphorus:189, magnesium:31, iron:2.75, zinc:0.40, copper:0.20, vitA:28, vitC:0, vitB1:0.04, vitB2:0.10, fiber:0.0, water:54.2, refuse:0, ash:2.3 },
+
+{ name: "MILK AND DAIRY PRODUCTS", name2: "ألبان ومنتجاتها", layer: "none" },
+{ name: "1. Butter (unsalted)", name2: "زبدة غير مملحة", energy:742, protein:0.7, fat:82.0, carbs:0.3, sodium:10, potassium:25, calcium:15, phosphorus:23, magnesium:2, iron:0.16, zinc:0.15, copper:0.02, vitA:727, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:16.7, refuse:0, ash:0.3 },
+{ name: "2. Butter oil (ghee)", name2: "سمن بلدي", energy:896, protein:0.2, fat:99.5, carbs:0.0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0.00, zinc:0.00, copper:0.00, vitA:833, vitC:0, vitB1:0.00, vitB2:0.00, fiber:0.0, water:0.3, refuse:0, ash:0.0 },
+{ name: "3. Cheese, camembert", name2: "جبن كاممبير", energy:301, protein:20.0, fat:23.9, carbs:1.5, sodium:1019, potassium:112, calcium:400, phosphorus:287, magnesium:18, iron:0.65, zinc:3.40, copper:0.09, vitA:280, vitC:0, vitB1:0.03, vitB2:0.69, fiber:0.0, water:50.5, refuse:0, ash:4.1 },
+{ name: "4. Cheese, cheddar", name2: "جبن شيدر", energy:406, protein:26.0, fat:32.9, carbs:1.5, sodium:725, potassium:90, calcium:724, phosphorus:512, magnesium:42, iron:0.95, zinc:3.00, copper:0.03, vitA:305, vitC:0, vitB1:0.04, vitB2:0.46, fiber:0.0, water:35.8, refuse:0, ash:3.8 },
+{ name: "5. Cheese, gouda", name2: "جبن جودة", energy:371, protein:24.5, fat:30.0, carbs:0.8, sodium:646, potassium:160, calcium:765, phosphorus:570, magnesium:0, iron:0.30, zinc:3.50, copper:0, vitA:250, vitC:0.00, vitB1:0, vitB2:0, fiber:0.0, water:41.0, refuse:0, ash:3.7 },
+{ name: "6. Cheese, kareesh", name2: "جبن قريش", energy:100, protein:13.0, fat:3.5, carbs:4.1, sodium:130, potassium:95, calcium:300, phosphorus:161, magnesium:23, iron:0.41, zinc:2.40, copper:0.04, vitA:12, vitC:0.00, vitB1:0.03, vitB2:0.19, fiber:0.0, water:77.5, refuse:0, ash:1.9 },
+{ name: "7. Cheese, kareesh low fat", name2: "جبن قريش قليل الدسم", energy:91, protein:19.0, fat:0.5, carbs:2.7, sodium:145, potassium:115, calcium:388, phosphorus:174, magnesium:28, iron:0.33, zinc:2.00, copper:0.04, vitA:0, vitC:0, vitB1:0.02, vitB2:0.24, fiber:0.0, water:76.5, refuse:0, ash:1.3 },
+{ name: "8. Cheese, kareesh (Mish)", name2: "جبن مش", energy:93, protein:14.0, fat:3.0, carbs:2.4, sodium:4500, potassium:118, calcium:360, phosphorus:276, magnesium:32, iron:0.50, zinc:1.44, copper:0.05, vitA:0, vitC:0, vitB1:0.10, vitB2:0.32, fiber:0.0, water:72.8, refuse:0, ash:7.8 },
+{ name: "9. Cheese, mozzarella", name2: "جبن موتزاريلا", energy:265, protein:27.0, fat:16.5, carbs:2.2, sodium:555, potassium:35, calcium:724, phosphorus:0, magnesium:0, iron:0.40, zinc:2.60, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:52.3, refuse:0, ash:2.0 },
+{ name: "10. Cheese, parmesan", name2: "جبن بارميزان", energy:399, protein:35.0, fat:27.5, carbs:2.9, sodium:982, potassium:144, calcium:1016, phosphorus:715, magnesium:0, iron:0.40, zinc:3.54, copper:0.05, vitA:356, vitC:0, vitB1:0.04, vitB2:0.52, fiber:0.0, water:29.5, refuse:0, ash:5.1 },
+{ name: "11. Cheese, processed", name2: "جبن مطبوخ", energy:324, protein:19.0, fat:25.0, carbs:5.7, sodium:1160, potassium:93, calcium:710, phosphorus:542, magnesium:30, iron:0.50, zinc:2.40, copper:0.09, vitA:205, vitC:0, vitB1:0.03, vitB2:0.26, fiber:0.0, water:46.9, refuse:0, ash:3.4 },
+{ name: "12. Cheese, spread", name2: "جبن سائل", energy:289, protein:15.9, fat:22.9, carbs:4.8, sodium:1027, potassium:190, calcium:420, phosphorus:480, magnesium:25, iron:0.30, zinc:2.10, copper:0, vitA:150, vitC:0, vitB1:0.05, vitB2:0.36, fiber:0.0, water:51.5, refuse:0, ash:4.9 },
+{ name: "13. Cheese, white", name2: "جبن أبيض", energy:256, protein:16.3, fat:19.8, carbs:3.2, sodium:2769, potassium:115, calcium:456, phosphorus:273, magnesium:45, iron:0.20, zinc:1.90, copper:0.07, vitA:166, vitC:0, vitB1:0.08, vitB2:0.37, fiber:0.0, water:53.4, refuse:0, ash:7.3 },
+{ name: "14. Cheese, white half cream", name2: "جبن أبيض نصف دسم", energy:151, protein:13.0, fat:8.9, carbs:4.6, sodium:805, potassium:146, calcium:357, phosphorus:175, magnesium:32, iron:0.25, zinc:1.40, copper:0.08, vitA:95, vitC:0, vitB1:0.10, vitB2:0.35, fiber:0.0, water:69.5, refuse:0, ash:4.0 },
+{ name: "15. Cheese, Roquefort", name2: "جبن روكفور", energy:361, protein:22.3, fat:29.0, carbs:2.7, sodium:1390, potassium:207, calcium:415, phosphorus:385, magnesium:36, iron:0.80, zinc:2.34, copper:0.09, vitA:295, vitC:0, vitB1:0.05, vitB2:0.40, fiber:0.0, water:40.5, refuse:0, ash:5.5 },
+{ name: "16. Cream, whipping", name2: "كريمة خفق", energy:353, protein:3.0, fat:36.4, carbs:3.3, sodium:40, potassium:76, calcium:81, phosphorus:25, magnesium:5, iron:0.25, zinc:0.20, copper:0.08, vitA:275, vitC:0, vitB1:0.02, vitB2:0.12, fiber:0.0, water:56.6, refuse:0, ash:0.7 },
+{ name: "17. Fermented milk", name2: "زبادي", energy:62, protein:3.8, fat:3.2, carbs:4.5, sodium:51, potassium:144, calcium:122, phosphorus:90, magnesium:10, iron:0.05, zinc:0.31, copper:0.05, vitA:38, vitC:0, vitB1:0.23, vitB2:1.03, fiber:0.0, water:87.7, refuse:0, ash:0.8 },
+{ name: "18. Fermented skim milk", name2: "زبادي منزوع الدسم", energy:46, protein:4.9, fat:0.8, carbs:4.9, sodium:54, potassium:150, calcium:132, phosphorus:95, magnesium:13, iron:0.05, zinc:0.35, copper:0.03, vitA:0, vitC:0, vitB1:0.02, vitB2:0.12, fiber:0.0, water:88.4, refuse:0, ash:1.0 },
+{ name: "19. Milk, buffalo", name2: "لبن جاموسي", energy:102, protein:4.2, fat:7.1, carbs:5.4, sodium:52, potassium:142, calcium:180, phosphorus:86, magnesium:17, iron:0.20, zinc:0.22, copper:0.01, vitA:22, vitC:3, vitB1:0.10, vitB2:0.35, fiber:0.0, water:82.5, refuse:0, ash:0.8 },
+{ name: "20. Milk, cow", name2: "لبن بقري", energy:64, protein:3.3, fat:3.7, carbs:4.4, sodium:54, potassium:149, calcium:123, phosphorus:87, magnesium:17, iron:0.05, zinc:0.30, copper:0.02, vitA:35, vitC:0, vitB1:0.04, vitB2:0.19, fiber:0.0, water:87.8, refuse:0, ash:0.8 },
+{ name: "21. Milk, human", name2: "لبن أم", energy:70, protein:1.2, fat:3.9, carbs:7.5, sodium:17, potassium:52, calcium:32, phosphorus:13, magnesium:30, iron:0.15, zinc:1.30, copper:0, vitA:97, vitC:5, vitB1:0.02, vitB2:0.04, fiber:0.0, water:87.1, refuse:0, ash:0.3 },
+{ name: "22. Milk, chocolate", name2: "لبن شوكولاتة", energy:80, protein:3.2, fat:1.7, carbs:12.9, sodium:64, potassium:131, calcium:122, phosphorus:87, magnesium:18, iron:0.31, zinc:0.41, copper:0.80, vitA:24, vitC:0, vitB1:0.04, vitB2:0.16, fiber:0.0, water:81.2, refuse:0, ash:1.0 },
+{ name: "23. Milk, full cream", name2: "لبن كامل الدسم", energy:64, protein:3.3, fat:3.5, carbs:4.7, sodium:48, potassium:142, calcium:120, phosphorus:92, magnesium:15, iron:0.06, zinc:0.40, copper:0.01, vitA:37, vitC:0, vitB1:0.04, vitB2:0.17, fiber:0.0, water:87.8, refuse:0, ash:0.7 },
+{ name: "24. Milk, fruit", name2: "لبن فواكه", energy:76, protein:3.2, fat:1.7, carbs:12.0, sodium:59, potassium:175, calcium:125, phosphorus:80, magnesium:17, iron:0.04, zinc:0.41, copper:0.04, vitA:22, vitC:2, vitB1:0.07, vitB2:0.19, fiber:0.0, water:82.0, refuse:0, ash:1.1 },
+{ name: "25. Milk, half cream", name2: "لبن نصف دسم", energy:48, protein:3.4, fat:1.5, carbs:5.1, sodium:52, potassium:153, calcium:128, phosphorus:88, magnesium:17, iron:0.05, zinc:0.40, copper:0.02, vitA:23, vitC:0, vitB1:0.08, vitB2:0.20, fiber:0.0, water:89.1, refuse:0, ash:0.9 },
+{ name: "26. Milk, low fat skimmed", name2: "لبن منزوع الدسم", energy:41, protein:3.5, fat:0.6, carbs:5.3, sodium:50, potassium:143, calcium:126, phosphorus:95, magnesium:16, iron:0.05, zinc:0.40, copper:0.03, vitA:0, vitC:0, vitB1:0.10, vitB2:0.21, fiber:0.0, water:89.6, refuse:0, ash:1.0 },
+{ name: "27. Milk, powder, skim", name2: "لبن بودرة منزوع الدسم", energy:362, protein:37.0, fat:1.5, carbs:50.0, sodium:462, potassium:1201, calcium:1045, phosphorus:803, magnesium:95, iron:0.45, zinc:4.30, copper:0, vitA:0, vitC:5, vitB1:0.45, vitB2:2.10, fiber:0.0, water:5.0, refuse:0, ash:6.5 },
+{ name: "28. Milk, powder whole", name2: "لبن بودرة كامل الدسم", energy:497, protein:26.7, fat:26.2, carbs:38.7, sodium:350, potassium:1450, calcium:930, phosphorus:850, magnesium:105, iron:0.40, zinc:3.53, copper:0.20, vitA:353, vitC:10, vitB1:0.40, vitB2:1.40, fiber:0.0, water:2.7, refuse:0, ash:5.7 },
+{ name: "29. Yoghurt", name2: "روب", energy:64, protein:3.4, fat:3.2, carbs:5.5, sodium:62, potassium:180, calcium:168, phosphorus:101, magnesium:16, iron:0.20, zinc:0.20, copper:0.02, vitA:30, vitC:0, vitB1:0.06, vitB2:0.18, fiber:0.0, water:87.0, refuse:0, ash:0.9 },
+{ name: "30. Yoghurt, low fat", name2: "روب قليل الدسم", energy:50, protein:4.0, fat:0.9, carbs:6.4, sodium:60, potassium:185, calcium:170, phosphorus:105, magnesium:14, iron:0.20, zinc:0.22, copper:0.01, vitA:0, vitC:0, vitB1:0.07, vitB2:0.19, fiber:0.0, water:87.5, refuse:0, ash:1.2 },
+{ name: "31. Yoghurt, fruits", name2: "روب بالفواكه", energy:68, protein:3.0, fat:1.2, carbs:11.2, sodium:85, potassium:199, calcium:162, phosphorus:140, magnesium:15, iron:0.25, zinc:0.70, copper:0.07, vitA:9, vitC:3, vitB1:0.08, vitB2:0.23, fiber:0.9, water:82.5, refuse:0, ash:1.2 },
+
+{ name: "BEVERAGES, DRINKS AND JUICES", name2: "مشروبات وعصائر", layer: "none" },
+{ name: "1. Beer, nonalcoholic", name2: "بيرة غير كحولية", energy:16, protein:0.2, fat:0, carbs:3.8, sodium:8, potassium:25, calcium:2, phosphorus:19, magnesium:0, iron:0.03, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:95.8, refuse:0, ash:0.2 },
+{ name: "2. Carbonated, barley drinks", name2: "مشروبات شعير غازية", energy:42, protein:0, fat:0, carbs:10.5, sodium:2, potassium:25, calcium:12, phosphorus:10, magnesium:0, iron:0.03, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:89.4, refuse:0, ash:0.1 },
+{ name: "3. Carbonated, soft drinks", name2: "مشروبات غازية", energy:42, protein:0, fat:0, carbs:10.6, sodium:7, potassium:2, calcium:3, phosphorus:15, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:89.2, refuse:0, ash:0.2 },
+{ name: "4. Carbonated, soft drinks diet", name2: "مشروبات غازية دايت", energy:1, protein:0, fat:0, carbs:0.2, sodium:4, potassium:3, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:99.7, refuse:0, ash:0.1 },
+{ name: "5. Carbonated, tonic water", name2: "تونيك", energy:40, protein:0, fat:0, carbs:10.0, sodium:8, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0.00, vitB1:0, vitB2:0, fiber:0, water:89.7, refuse:0, ash:0.3 },
+{ name: "6. Drink, chocolate instant", name2: "مشروب شوكولاتة فوري", energy:412, protein:6.2, fat:6.0, carbs:83.4, sodium:280, potassium:408, calcium:29, phosphorus:0, magnesium:0, iron:2.40, zinc:1.80, copper:1.10, vitA:0, vitC:0.00, vitB1:0.06, vitB2:0.04, fiber:0.9, water:2.0, refuse:0, ash:1.5 },
+{ name: "7. Drink, coffee instant powder", name2: "قهوة فورية", energy:360, protein:20.5, fat:0.5, carbs:68.3, sodium:110, potassium:1205, calcium:0, phosphorus:0, magnesium:0, iron:3.29, zinc:0.50, copper:0.05, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:2.5, refuse:0, ash:8.2 },
+{ name: "8. Drink, fruit instant powder", name2: "مشروب فواكه فوري", energy:392, protein:1.1, fat:0, carbs:96.9, sodium:183, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:100, vitB1:0, vitB2:0, fiber:0, water:0.3, refuse:0, ash:1.7 },
+{ name: "9. Drink, tea instant powder", name2: "شاي فوري", energy:396, protein:1.0, fat:0, carbs:97.9, sodium:44, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:0.5, refuse:0, ash:0.6 },
+{ name: "10. Juice, apples", name2: "عصير تفاح", energy:48, protein:0.1, fat:0.0, carbs:12.0, sodium:3, potassium:105, calcium:8, phosphorus:10, magnesium:6, iron:0.40, zinc:0.03, copper:0.40, vitA:16, vitC:4, vitB1:0.02, vitB2:0.03, fiber:0.0, water:87.7, refuse:0, ash:0.2 },
+{ name: "11. Juice, apples, sweetened", name2: "عصير تفاح محلى", energy:56, protein:0.0, fat:0.0, carbs:14.0, sodium:5, potassium:100, calcium:7, phosphorus:10, magnesium:6, iron:0.30, zinc:0.03, copper:0.40, vitA:0, vitC:2, vitB1:0.02, vitB2:0.02, fiber:0.0, water:85.8, refuse:0, ash:0.2 },
+{ name: "12. Juice, grapes, sweetened", name2: "عصير عنب محلى", energy:66, protein:0.3, fat:0.0, carbs:16.2, sodium:5, potassium:130, calcium:15, phosphorus:14, magnesium:9, iron:0.40, zinc:0.03, copper:0.03, vitA:5, vitC:3, vitB1:0.03, vitB2:0.03, fiber:0.0, water:83.0, refuse:0, ash:0.5 },
+{ name: "13. Juice, grapefruit", name2: "عصير جريب فروت", energy:39, protein:0.5, fat:0.0, carbs:9.2, sodium:3, potassium:155, calcium:7, phosphorus:16, magnesium:13, iron:0.30, zinc:0.40, copper:0.02, vitA:0, vitC:30, vitB1:0.04, vitB2:0.03, fiber:0.1, water:89.9, refuse:0, ash:0.3 },
+{ name: "14. Juice, orange", name2: "عصير برتقال", energy:46, protein:0.6, fat:0.2, carbs:10.4, sodium:4, potassium:220, calcium:10, phosphorus:19, magnesium:10, iron:0.40, zinc:0.30, copper:0.04, vitA:3, vitC:35, vitB1:0.08, vitB2:0.04, fiber:0.1, water:88.4, refuse:0, ash:0.3 },
+{ name: "15. Juice, orange, sweetened", name2: "عصير برتقال محلى", energy:56, protein:0.1, fat:0.0, carbs:14.0, sodium:3, potassium:170, calcium:10, phosphorus:45, magnesium:11, iron:0.30, zinc:0.40, copper:0.05, vitA:0, vitC:20, vitB1:0.08, vitB2:0.04, fiber:0.0, water:85.7, refuse:0, ash:0.2 },
+{ name: "16. Juice, peach", name2: "عصير خوخ", energy:47, protein:0.5, fat:0.2, carbs:10.9, sodium:3, potassium:200, calcium:7, phosphorus:20, magnesium:8, iron:0.40, zinc:0.01, copper:0.02, vitA:18, vitC:5, vitB1:0.02, vitB2:0.30, fiber:0.5, water:87.3, refuse:0, ash:0.6 },
+{ name: "17. Juice, pomegranate", name2: "عصير رمان", energy:62, protein:1.0, fat:0.0, carbs:14.4, sodium:5, potassium:280, calcium:5, phosphorus:30, magnesium:8, iron:0.26, zinc:0.14, copper:0.20, vitA:0, vitC:8.00, vitB1:0.04, vitB2:0.02, fiber:0.0, water:84.2, refuse:0, ash:0.4 },
+{ name: "18. Juice, sugarcane", name2: "عصير قصب", energy:45, protein:0.0, fat:0.0, carbs:11.3, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0.15, zinc:0, copper:0, vitA:0, vitC:2.00, vitB1:0, vitB2:0, fiber:0.0, water:88.5, refuse:0, ash:0.2 },
+{ name: "19. Juice, tomato", name2: "عصير طماطم", energy:24, protein:0.2, fat:0.0, carbs:5.8, sodium:250, potassium:203, calcium:9, phosphorus:20, magnesium:13, iron:0.50, zinc:0.20, copper:0, vitA:42, vitC:30, vitB1:0.04, vitB2:0.01, fiber:0.1, water:93.0, refuse:0, ash:0.9 },
+{ name: "20. Nectar, apricot", name2: "نكتار مشمش", energy:59, protein:0.5, fat:0.1, carbs:14.0, sodium:4, potassium:105, calcium:12, phosphorus:18, magnesium:10, iron:0.40, zinc:0.05, copper:0.05, vitA:257, vitC:5, vitB1:0.04, vitB2:0.03, fiber:0.2, water:84.8, refuse:0, ash:0.4 },
+{ name: "21. Nectar, fruit cocktail", name2: "نكتار كوكتيل", energy:61, protein:0.1, fat:0.1, carbs:15.0, sodium:8, potassium:180, calcium:12, phosphorus:15, magnesium:4, iron:0.39, zinc:0.06, copper:0.10, vitA:94, vitC:12, vitB1:0.06, vitB2:0.02, fiber:0.0, water:84.4, refuse:0, ash:0.4 },
+{ name: "22. Nectar, guava", name2: "نكتار جوافة", energy:60, protein:0.1, fat:0.0, carbs:14.9, sodium:7, potassium:75, calcium:8, phosphorus:13, magnesium:5, iron:0.30, zinc:0.07, copper:0.04, vitA:0, vitC:60, vitB1:0, vitB2:0, fiber:0.1, water:84.5, refuse:0, ash:0.4 },
+{ name: "23. Nectar, mango", name2: "نكتار مانجو", energy:62, protein:0.2, fat:0.1, carbs:15.1, sodium:9, potassium:83, calcium:5, phosphorus:3, magnesium:1, iron:0.21, zinc:0.04, copper:0.06, vitA:89, vitC:15, vitB1:0.01, vitB2:0.01, fiber:0.1, water:84.1, refuse:0, ash:0.4 },
+
+{ name: "CONDIMENTS", name2: "توابل", layer: "none" },
+{ name: "1. Cardamom", name2: "هيل", energy:288, protein:12.0, fat:4.3, carbs:50.4, sodium:3, potassium:30, calcium:124, phosphorus:97, magnesium:54, iron:6.00, zinc:3.80, copper:1.40, vitA:0, vitC:0, vitB1:2.50, vitB2:1.13, fiber:14.3, water:12.6, refuse:0, ash:6.4 },
+{ name: "2. Cinnamon", name2: "قرفة", energy:263, protein:4.0, fat:2.0, carbs:57.3, sodium:15, potassium:380, calcium:500, phosphorus:42, magnesium:50, iron:14.20, zinc:2.40, copper:0.32, vitA:0, vitC:0, vitB1:0.08, vitB2:0.35, fiber:24.1, water:7.8, refuse:0, ash:4.8 },
+{ name: "3. Clove", name2: "قرنفل", energy:348, protein:6.5, fat:8.3, carbs:61.7, sodium:300, potassium:1200, calcium:690, phosphorus:80, magnesium:250, iron:5.40, zinc:3.50, copper:0.40, vitA:0, vitC:0, vitB1:0.14, vitB2:0.26, fiber:8.5, water:8.0, refuse:0, ash:7.0 },
+{ name: "4. Coriander", name2: "كزبرة جافة", energy:284, protein:13.6, fat:15.7, carbs:22.0, sodium:35, potassium:1020, calcium:380, phosphorus:408, magnesium:85, iron:18.20, zinc:8.70, copper:1.20, vitA:0, vitC:0, vitB1:0.18, vitB2:0.27, fiber:33.5, water:10.6, refuse:0, ash:4.6 },
+{ name: "5. Cumin", name2: "كمون", energy:327, protein:18.0, fat:13.3, carbs:33.8, sodium:145, potassium:2150, calcium:1025, phosphorus:480, magnesium:410, iron:37.00, zinc:5.00, copper:1.10, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:7.0, water:20.4, refuse:0, ash:7.5 },
+{ name: "6. Ginger", name2: "زنجبيل", energy:338, protein:9.0, fat:3.4, carbs:67.9, sodium:30, potassium:1200, calcium:120, phosphorus:240, magnesium:165, iron:10.70, zinc:5.10, copper:0.40, vitA:0, vitC:0, vitB1:0.11, vitB2:0.20, fiber:3.0, water:9.7, refuse:0, ash:7.0 },
+{ name: "7. Nutmeg", name2: "جوزة الطيب", energy:511, protein:7.5, fat:34.7, carbs:42.2, sodium:17, potassium:400, calcium:210, phosphorus:185, magnesium:172, iron:2.10, zinc:1.70, copper:1.10, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:3.0, water:9.8, refuse:0, ash:2.8 },
+{ name: "8. Pepper, black", name2: "فلفل أسود", energy:343, protein:14.7, fat:4.6, carbs:60.6, sodium:20, potassium:1400, calcium:360, phosphorus:185, magnesium:155, iron:12.50, zinc:1.40, copper:1.20, vitA:0, vitC:0, vitB1:0.05, vitB2:0.02, fiber:5.1, water:10.5, refuse:0, ash:4.5 },
+{ name: "9. Pepper, red", name2: "فلفل أحمر", energy:291, protein:15.6, fat:7.7, carbs:39.8, sodium:215, potassium:1150, calcium:140, phosphorus:230, magnesium:145, iron:8.70, zinc:3.40, copper:0.50, vitA:0, vitC:0, vitB1:0.20, vitB2:0.81, fiber:18.1, water:11.8, refuse:0, ash:7.0 },
+{ name: "10. Thyme", name2: "زعتر", energy:287, protein:12.2, fat:2.9, carbs:53.1, sodium:75, potassium:1000, calcium:210, phosphorus:180, magnesium:295, iron:41.00, zinc:5.80, copper:0.70, vitA:0, vitC:0, vitB1:1.80, vitB2:0.90, fiber:11.8, water:11.6, refuse:0, ash:8.4 },
+
+{ name: "MISCELLANEOUS", name2: "منوعات", layer: "none" },
+{ name: "1. Backing powder", name2: "بيكنج بودر", energy:144, protein:0.9, fat:0, carbs:35.0, sodium:10953, potassium:170, calcium:0, phosphorus:5404, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:2.1, refuse:0, ash:62.0 },
+{ name: "2. Chicken stock", name2: "مرقة دجاج", energy:305, protein:7.5, fat:25.0, carbs:12.5, sodium:6073, potassium:1113, calcium:3237, phosphorus:0, magnesium:0, iron:4.20, zinc:1.56, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:2.0, refuse:0, ash:53.0 },
+{ name: "3. Coca powder", name2: "بودرة كاكاو", energy:438, protein:17.0, fat:18.9, carbs:50.0, sodium:953, potassium:1420, calcium:130, phosphorus:650, magnesium:0, iron:8.50, zinc:6.60, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:4.6, water:4.5, refuse:0, ash:5.0 },
+{ name: "4. Dom powder", name2: "بودرة دوم", energy:312, protein:3.6, fat:1.4, carbs:71.3, sodium:119, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:6.98, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:12.5, water:4.9, refuse:0, ash:6.3 },
+{ name: "5. Gelatin", name2: "جيلاتين", energy:345, protein:86.0, fat:0.1, carbs:0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:12.4, refuse:0, ash:1.5 },
+{ name: "6. Kishk", name2: "كشك", energy:380, protein:21.6, fat:7.2, carbs:57.2, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:4.5, water:3.4, refuse:0, ash:6.1 },
+{ name: "7. Mayonnaise", name2: "مايونيز", energy:722, protein:1.3, fat:77.4, carbs:5.1, sodium:650, potassium:45, calcium:20, phosphorus:52, magnesium:0, iron:0.50, zinc:0.40, copper:0, vitA:80, vitC:0, vitB1:0.05, vitB2:0.10, fiber:0.0, water:14.7, refuse:0, ash:1.5 },
+{ name: "8. Oil (vegetable)", name2: "زيت نباتي", energy:899, protein:0, fat:99.9, carbs:0, sodium:0, potassium:0, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:0.1, refuse:0, ash:0 },
+{ name: "9. Salad dressing", name2: "صلصة سلطة", energy:370, protein:2.9, fat:29.1, carbs:24.2, sodium:520, potassium:18, calcium:27, phosphorus:0, magnesium:10, iron:0.25, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0.0, water:41.0, refuse:0, ash:2.8 },
+{ name: "10. Salt, table/cooking", name2: "ملح طعام", energy:0, protein:0, fat:0, carbs:0, sodium:38900, potassium:0, calcium:29, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:5.0, refuse:0, ash:0 },
+{ name: "11. Salt, sodium reduced", name2: "ملح قليل الصوديوم", energy:0, protein:0, fat:0, carbs:0, sodium:18000, potassium:25500, calcium:0, phosphorus:0, magnesium:0, iron:0, zinc:0, copper:0, vitA:0, vitC:0, vitB1:0, vitB2:0, fiber:0, water:5.0, refuse:0, ash:0 },
+{ name: "12. Tamarind", name2: "تمر هندي", energy:292, protein:3.1, fat:0.4, carbs:68.9, sodium:0, potassium:0, calcium:5, phosphorus:0, magnesium:0, iron:1.00, zinc:0, copper:0, vitA:0, vitC:6, vitB1:0.44, vitB2:0.16, fiber:3.0, water:22.5, refuse:50, ash:2.1 },
+{ name: "13. Yeast, compressed", name2: "خميرة طازجة", energy:105, protein:13.0, fat:0.5, carbs:12.1, sodium:15, potassium:624, calcium:10, phosphorus:387, magnesium:50, iron:4.80, zinc:2.70, copper:1.70, vitA:0, vitC:4, vitB1:0.80, vitB2:1.70, fiber:0.0, water:72.0, refuse:0, ash:2.4 },
+{ name: "14. Yeast, dried", name2: "خميرة جافة", energy:357, protein:37.0, fat:1.5, carbs:48.8, sodium:85, potassium:1709, calcium:65, phosphorus:1595, magnesium:200, iron:16.80, zinc:8.20, copper:3.20, vitA:0, vitC:0, vitB1:2.51, vitB2:5.94, fiber:0.0, water:4.5, refuse:0, ash:8.2 }
+
+];
+
+// MSN Presets
+const msnFemale = {
+    energy:0, protein:0, fat:0, carbs:0,
+    sodium:1200, potassium:4700, calcium:1200, phosphorus:700,
+    magnesium:320, iron:8, zinc:8, copper:0.9,
+    vitA:700, vitC:75, vitB1:1.1, vitB2:1.1, fiber:25
+};
+
+const msnMale = {
+    energy:0, protein:0, fat:0, carbs:0,
+    sodium:1300, potassium:4700, calcium:1000, phosphorus:700,
+    magnesium:420, iron:8, zinc:11, copper:0.9,
+    vitA:900, vitC:90, vitB1:1.2, vitB2:1.3, fiber:25
+};
+
+let userNeeds = {
+    energy:0, protein:0, fat:0, carbs:0,
+    sodium:1500, potassium:4700, calcium:1200, phosphorus:700,
+    magnesium:320, iron:8, zinc:8, copper:0.9,
+    vitA:700, vitC:75, vitB1:1.1, vitB2:1.1, fiber:25
+};
+
+let activeTargets = {
+    energy:true, protein:true, carbs:true, fat:true,
+    sodium:true, potassium:true, calcium:true, phosphorus:true,
+    iron:true, vitA:true, vitC:true, vitB1:true, fiber:true
+};
+
+// ══════════════════════════════════════════════════════════════════
+// LANGUAGE
+// ══════════════════════════════════════════════════════════════════
+let currentLanguage = 'arabic';
+
+function getFoodName(food) {
+    if (currentLanguage === 'arabic' && food.name2) return food.name2;
+    return food.name;
+}
+
+function setLanguage(lang) {
+    currentLanguage = lang;
+    const btnArabic  = document.getElementById('btnArabic');
+    const btnEnglish = document.getElementById('btnEnglish');
+    if (lang === 'arabic') {
+        btnArabic.style.background = 'white';
+        btnArabic.style.color = '#667eea';
+        btnArabic.style.border = 'none';
+        btnEnglish.style.background = 'rgba(255,255,255,0.3)';
+        btnEnglish.style.color = 'white';
+        btnEnglish.style.border = '2px solid white';
+    } else {
+        btnArabic.style.background = 'rgba(255,255,255,0.3)';
+        btnArabic.style.color = 'white';
+        btnArabic.style.border = '2px solid white';
+        btnEnglish.style.background = 'white';
+        btnEnglish.style.color = '#667eea';
+        btnEnglish.style.border = 'none';
+    }
+    renderMealTable(1);
+    renderMealTable(2);
+    renderMealTable(3);
+    renderSummaryTable();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MSN PRESETS
+// ══════════════════════════════════════════════════════════════════
+function setMSN(msnType) {
+    if (msnType === 'female') {
+        Object.assign(userNeeds, msnFemale);
+    } else if (msnType === 'male') {
+        Object.assign(userNeeds, msnMale);
+    }
+    updateNeedsDisplay();
+    renderMealTable(1);
+    renderMealTable(2);
+    renderMealTable(3);
+    renderSummaryTable();
+}
+
+function updateNeedsDisplay() {
+    nutrients.forEach(n => {
+        const needItem = document.getElementById(`item_${n.key}`);
+        if (needItem) {
+            const input = needItem.querySelector('input[type="number"]');
+            if (input) {
+                input.value = userNeeds[n.key];
+            }
+        }
+    });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MEAL ITEMS STORAGE
+// ══════════════════════════════════════════════════════════════════
+let mealItems1 = [];
+let mealItems2 = [];
+let mealItems3 = [];
+let mealItems4 = [];
+
+// Tracks the currently selected food index per period (for the searchable combo)
+let selectedFoodIndex = { 1: -1, 2: -1, 3: -1 };
+
+function getMealItems(period) {
+    if (period === 1) return mealItems1;
+    if (period === 2) return mealItems2;
+    if (period === 3) return mealItems3;
+    if (period === 4) return mealItems4;
+    return [];
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SEARCHABLE DROPDOWN COMPONENT (periods 1–3)
+// ══════════════════════════════════════════════════════════════════
+
+/**
+ * Build the search combo HTML for a given period and inject into wrapper.
+ */
+function buildSearchCombo(period) {
+    const wrapper = document.getElementById(`searchWrapper${period}`);
+    if (!wrapper) return;
+
+    wrapper.innerHTML = `
+        <div class="search-input-wrap">
+            <span class="search-icon">🔍</span>
+            <input
+                type="text"
+                id="searchInput${period}"
+                class="search-food-input"
+                placeholder="ابحث عن صنف غذائي... (اكتب بالعربي أو الإنجليزي)"
+                autocomplete="off"
+                oninput="onSearchInput(${period})"
+                onkeydown="onSearchKeydown(event, ${period})"
+                onfocus="onSearchFocus(${period})"
+            >
+            <button
+                class="clear-search-btn"
+                id="clearBtn${period}"
+                onclick="clearSearch(${period})"
+                title="مسح البحث"
+            >✕</button>
+        </div>
+        <div class="search-dropdown" id="searchDropdown${period}"></div>
+    `;
+}
+
+/** Highlight matched text inside a string */
+function highlightMatch(text, query) {
+    if (!query) return text;
+    const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(${escaped})`, 'gi');
+    return text.replace(re, '<span class="match-highlight">$1</span>');
+}
+
+/** Filter foodRepo based on query string, return array of { index, food } */
+function filterFoods(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return foodRepo
+        .map((f, i) => ({ index: i, food: f }))
+        .filter(item => item.food.layer !== 'none');
+
+    return foodRepo
+        .map((f, i) => ({ index: i, food: f }))
+        .filter(({ food }) => {
+            if (food.layer === 'none') return false;
+            const nameAr = (food.name2 || '').toLowerCase();
+            const nameEn = (food.name  || '').toLowerCase();
+            return nameAr.includes(q) || nameEn.includes(q);
+        });
+}
+
+/** Render dropdown list for a period */
+function renderDropdown(period, query) {
+    const dropdown = document.getElementById(`searchDropdown${period}`);
+    if (!dropdown) return;
+
+    const results = filterFoods(query);
+    dropdown.innerHTML = '';
+
+    if (results.length === 0) {
+        dropdown.innerHTML = `<div class="dropdown-no-results">🔍 لا توجد نتائج لـ "<b>${query}</b>"</div>`;
+        dropdown.classList.add('open');
+        return;
+    }
+
+    // Results count row
+    const countDiv = document.createElement('div');
+    countDiv.className = 'results-count';
+    countDiv.innerHTML = `نتائج البحث <span class="results-count-badge">${results.length}</span>`;
+    dropdown.appendChild(countDiv);
+
+    // Build category-grouped items
+    let lastCategory = null;
+
+    results.forEach(({ index, food }, listIdx) => {
+        // Find the nearest preceding category header for this food
+        let catLabel = '';
+        for (let i = index - 1; i >= 0; i--) {
+            if (foodRepo[i].layer === 'none') {
+                catLabel = currentLanguage === 'arabic' && foodRepo[i].name2
+                    ? foodRepo[i].name2
+                    : foodRepo[i].name;
+                break;
+            }
+        }
+
+        if (catLabel && catLabel !== lastCategory) {
+            const catDiv = document.createElement('div');
+            catDiv.className = 'dropdown-category-header';
+            catDiv.innerHTML = `🔴 ${catLabel}`;
+            dropdown.appendChild(catDiv);
+            lastCategory = catLabel;
+        }
+
+        const displayName = currentLanguage === 'arabic' && food.name2 ? food.name2 : food.name;
+        const highlighted = highlightMatch(displayName, query);
+
+        // Always show both names in the dropdown
+        const bothNames = (food.name2 && food.name2 !== food.name)
+            ? `${food.name} / ${food.name2}`
+            : food.name;
+        const highlightedBoth = highlightMatch(bothNames, query);
+
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'dropdown-item-food';
+        if (selectedFoodIndex[period] === index) itemDiv.classList.add('selected-item');
+        itemDiv.dataset.index = index;
+        itemDiv.dataset.listIdx = listIdx;
+        itemDiv.innerHTML = `<span style="color:#27ae60;font-size:13px">🥗</span><span>${highlightedBoth}</span>`;
+
+        itemDiv.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            selectFoodItem(period, index, bothNames);
+        });
+
+        dropdown.appendChild(itemDiv);
+    });
+
+    dropdown.classList.add('open');
+}
+
+/** Called when user types in the search input */
+function onSearchInput(period) {
+    const input = document.getElementById(`searchInput${period}`);
+    const clearBtn = document.getElementById(`clearBtn${period}`);
+    const query = input.value;
+
+    // Show/hide clear button
+    if (query.length > 0) {
+        clearBtn.classList.add('visible');
+    } else {
+        clearBtn.classList.remove('visible');
+        selectedFoodIndex[period] = -1;
+    }
+
+    renderDropdown(period, query);
+}
+
+/** On focus: show all items if empty, or re-show existing query */
+function onSearchFocus(period) {
+    const input = document.getElementById(`searchInput${period}`);
+    renderDropdown(period, input.value);
+}
+
+/** Clear the search input */
+function clearSearch(period) {
+    const input = document.getElementById(`searchInput${period}`);
+    const clearBtn = document.getElementById(`clearBtn${period}`);
+    input.value = '';
+    clearBtn.classList.remove('visible');
+    selectedFoodIndex[period] = -1;
+    const dropdown = document.getElementById(`searchDropdown${period}`);
+    if (dropdown) dropdown.classList.remove('open');
+    input.focus();
+}
+
+/** Select an item from the dropdown */
+function selectFoodItem(period, index, displayName) {
+    selectedFoodIndex[period] = index;
+    const input = document.getElementById(`searchInput${period}`);
+    const clearBtn = document.getElementById(`clearBtn${period}`);
+    const dropdown = document.getElementById(`searchDropdown${period}`);
+
+    input.value = displayName;
+    clearBtn.classList.add('visible');
+    if (dropdown) dropdown.classList.remove('open');
+}
+
+/** Keyboard navigation inside dropdown */
+function onSearchKeydown(event, period) {
+    const dropdown = document.getElementById(`searchDropdown${period}`);
+    if (!dropdown || !dropdown.classList.contains('open')) return;
+
+    const items = dropdown.querySelectorAll('.dropdown-item-food');
+    if (!items.length) return;
+
+    // Find currently active/highlighted item
+    let activeIdx = Array.from(items).findIndex(el => el.classList.contains('active-selection'));
+
+    if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        if (activeIdx >= 0) items[activeIdx].classList.remove('active-selection');
+        activeIdx = (activeIdx + 1) % items.length;
+        items[activeIdx].classList.add('active-selection');
+        items[activeIdx].scrollIntoView({ block: 'nearest' });
+
+    } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        if (activeIdx >= 0) items[activeIdx].classList.remove('active-selection');
+        activeIdx = (activeIdx - 1 + items.length) % items.length;
+        items[activeIdx].classList.add('active-selection');
+        items[activeIdx].scrollIntoView({ block: 'nearest' });
+
+    } else if (event.key === 'Enter') {
+        event.preventDefault();
+        if (activeIdx >= 0) {
+            const idx = parseInt(items[activeIdx].dataset.index);
+            const bothNames = (foodRepo[idx].name2 && foodRepo[idx].name2 !== foodRepo[idx].name)
+                ? `${foodRepo[idx].name} / ${foodRepo[idx].name2}`
+                : foodRepo[idx].name;
+            selectFoodItem(period, idx, bothNames);
+            addSelectedFood(period);
+        } else if (selectedFoodIndex[period] >= 0) {
+            addSelectedFood(period);
+        }
+
+    } else if (event.key === 'Escape') {
+        dropdown.classList.remove('open');
+    }
+}
+
+/** Close dropdowns when clicking outside */
+document.addEventListener('click', function(e) {
+    [1, 2, 3].forEach(period => {
+        const wrapper = document.getElementById(`searchWrapper${period}`);
+        const dropdown = document.getElementById(`searchDropdown${period}`);
+        if (wrapper && dropdown && !wrapper.contains(e.target)) {
+            dropdown.classList.remove('open');
+        }
+    });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER SINGLE MEAL TABLE
+// ══════════════════════════════════════════════════════════════════
+function renderMealTable(period) {
+    const mealItems = getMealItems(period);
+    const body = document.getElementById(`mealBody${period}`);
+    const foot = document.getElementById(`mealFoot${period}`);
+    body.innerHTML = '';
+
+    let totals = {};
+    nutrients.forEach(n => totals[n.key] = 0);
+
+    mealItems.forEach((item, idx) => {
+        let row = `<tr>
+            <td style="text-align:right"><b>${getFoodName(item.food)}</b></td>
+            <td class="quantity-control" style="display:flex;gap:5px;justify-content:center;align-items:center">
+                <button onclick="decreaseWeight(${period},${idx})" style="background:#3498db;color:white;border:none;padding:3px 6px;cursor:pointer;border-radius:3px">➖</button>
+                <input type="number" class="quantity-input" value="${item.weight}" style="width:50px" min="0" step="0.1" onchange="updateWeight(${period},${idx},this.value)">
+                <button onclick="increaseWeight(${period},${idx})" style="background:#27ae60;color:white;border:none;padding:3px 6px;cursor:pointer;border-radius:3px">➕</button>
+            </td>`;
+        nutrients.forEach(n => {
+            let val = (item.food[n.key]||0) * item.weight / 100;
+            totals[n.key] += val;
+            row += `<td>${val.toFixed(2)}</td>`;
+        });
+        row += `<td><button onclick="deleteItem(${period},${idx})" style="background:#e74c3c;color:white;border:none;padding:3px 8px;cursor:pointer;">❌</button></td></tr>`;
+        body.innerHTML += row;
+    });
+
+    let totalRow = `<tr class="total-row"><td><strong>المجموع</strong></td><td>.</td>`;
+    nutrients.forEach(n => { totalRow += `<td>${totals[n.key].toFixed(2)}</td>`; });
+    totalRow += `<td></td></tr>`;
+
+    let reqRow = `<tr class="req-row"><td><strong>المتطلبات</strong></td><td>.</td>`;
+    nutrients.forEach(n => { reqRow += `<td>${userNeeds[n.key]}</td>`; });
+    reqRow += `<td></td></tr>`;
+
+    let diffRow = `<tr class="diff-row"><td><strong>الفرق</strong></td><td>.</td>`;
+    nutrients.forEach(n => {
+        const diff = totals[n.key] - userNeeds[n.key];
+        const color = activeTargets[n.key]
+            ? (diff >= -userNeeds[n.key]*0.02 ? '#27ae60' : '#c0392b')
+            : '#7f8c8d';
+        const sign = diff >= 0 ? '+' : '';
+        diffRow += `<td style="color:${color};font-weight:bold">${sign}${diff.toFixed(2)}</td>`;
+    });
+    diffRow += `<td></td></tr>`;
+
+    foot.innerHTML = totalRow + reqRow + diffRow;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER SUMMARY TABLE
+// ══════════════════════════════════════════════════════════════════
+function renderSummaryTable() {
+    const body = document.getElementById('summaryBody');
+    const foot = document.getElementById('summaryFoot');
+    body.innerHTML = '';
+
+    let totals = {};
+    nutrients.forEach(n => totals[n.key] = 0);
+
+    // Process each meal period and add items from each to the summary
+    [mealItems1, mealItems2, mealItems3].forEach(mealItems => {
+        mealItems.forEach(item => {
+            const weight = item.weight;
+            const dividedWeight = weight / 3;
+
+            let row = `<tr>
+                <td style="text-align:right"><b>${getFoodName(item.food)}</b></td>
+                <td style="text-align:center">${dividedWeight.toFixed(1)}</td>`;
+            nutrients.forEach(n => {
+                let val = (item.food[n.key]||0) * dividedWeight / 100;
+                totals[n.key] += val;
+                row += `<td>${val.toFixed(2)}</td>`;
+            });
+            row += `<td></td></tr>`;
+            body.innerHTML += row;
+        });
+    });
+
+    let totalRow = `<tr class="total-row"><td><strong>المجموع (÷3)</strong></td><td>.</td>`;
+    nutrients.forEach(n => { totalRow += `<td>${totals[n.key].toFixed(2)}</td>`; });
+    totalRow += `<td></td></tr>`;
+
+    let reqRow = `<tr class="req-row"><td><strong>المتطلبات</strong></td><td>.</td>`;
+    nutrients.forEach(n => { reqRow += `<td>${userNeeds[n.key]}</td>`; });
+    reqRow += `<td></td></tr>`;
+
+    let diffRow = `<tr class="diff-row"><td><strong>الفرق</strong></td><td>.</td>`;
+    nutrients.forEach(n => {
+        const diff = totals[n.key] - userNeeds[n.key];
+        const color = activeTargets[n.key]
+            ? (diff >= -userNeeds[n.key]*0.02 ? '#27ae60' : '#c0392b')
+            : '#7f8c8d';
+        const sign = diff >= 0 ? '+' : '';
+        diffRow += `<td style="color:${color};font-weight:bold">${sign}${diff.toFixed(2)}</td>`;
+    });
+    diffRow += `<td></td></tr>`;
+
+    foot.innerHTML = totalRow + reqRow + diffRow;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UPDATE FUNCTIONS
+// ══════════════════════════════════════════════════════════════════
+function updateWeight(period, idx, val) {
+    getMealItems(period)[idx].weight = parseFloat(val)||0;
+    renderMealTable(period);
+    renderSummaryTable();
+}
+
+function increaseWeight(period, idx) {
+    getMealItems(period)[idx].weight += 10;
+    renderMealTable(period);
+    renderSummaryTable();
+}
+
+function decreaseWeight(period, idx) {
+    const items = getMealItems(period);
+    items[idx].weight = Math.max(0, items[idx].weight - 10);
+    renderMealTable(period);
+    renderSummaryTable();
+}
+
+function deleteItem(period, idx) {
+    getMealItems(period).splice(idx, 1);
+    renderMealTable(period);
+    renderSummaryTable();
+}
+
+function addSelectedFood(period) {
+    let foodIndex;
+
+    if (period >= 1 && period <= 3) {
+        // Use the searchable combo's selected index
+        foodIndex = selectedFoodIndex[period];
+        if (foodIndex < 0 || !foodRepo[foodIndex] || foodRepo[foodIndex].layer === 'none') {
+            // Show a gentle shake animation on the input
+            const input = document.getElementById(`searchInput${period}`);
+            if (input) {
+                input.style.borderColor = '#e74c3c';
+                input.placeholder = '⚠️ اختر صنفاً من القائمة أولاً';
+                setTimeout(() => {
+                    input.style.borderColor = '';
+                    input.placeholder = 'ابحث عن صنف غذائي... (اكتب بالعربي أو الإنجليزي)';
+                }, 1500);
+            }
+            return;
+        }
+    } else {
+        // Period 4 uses a regular select
+        foodIndex = parseInt(document.getElementById(`foodSelect${period}`).value);
+    }
+
+    getMealItems(period).push({
+        food: JSON.parse(JSON.stringify(foodRepo[foodIndex])),
+        weight: 100
+    });
+
+    // Clear the search input after adding (for periods 1-3)
+    if (period >= 1 && period <= 3) {
+        clearSearch(period);
+    }
+
+    renderMealTable(period);
+    renderSummaryTable();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// CUSTOM ITEM FORM
+// ══════════════════════════════════════════════════════════════════
+function buildCustomItemForm() {
+    const container = document.getElementById('customNutrientInputs');
+    container.innerHTML = '';
+    const mainRow = document.createElement('div');
+    mainRow.className = 'row g-2';
+    nutrients.forEach(nutrient => {
+        const colDiv = document.createElement('div');
+        colDiv.className = 'col-lg-1 col-md-2 col-sm-3 col-4';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.id = `custom${nutrient.key}`;
+        input.className = 'form-control form-control-sm';
+        input.placeholder = nutrient.label;
+        input.min = '0';
+        input.step = '0.01';
+        input.title = nutrient.label;
+        colDiv.appendChild(input);
+        mainRow.appendChild(colDiv);
+    });
+    const btnColDiv = document.createElement('div');
+    btnColDiv.className = 'col-lg-1 col-md-2 col-sm-3 col-4';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn btn-success btn-sm w-100';
+    btn.innerHTML = '✅ حفظ';
+    btn.onclick = addCustomItem;
+    btnColDiv.appendChild(btn);
+    mainRow.appendChild(btnColDiv);
+    container.appendChild(mainRow);
+}
+
+function addCustomItem() {
+    const name = document.getElementById('customItemName').value.trim();
+    if (!name) { alert('من فضلك ادخل اسم الصنف'); return; }
+    const customItem = { name };
+    nutrients.forEach(nutrient => {
+        const el = document.getElementById(`custom${nutrient.key}`);
+        customItem[nutrient.key] = el ? (parseFloat(el.value) || 0) : 0;
+    });
+    foodRepo.push(customItem);
+
+    // Add to the regular select (period 4)
+    const select = document.getElementById('foodSelect4');
+    const opt = document.createElement('option');
+    opt.value = foodRepo.length - 1;
+    opt.textContent = name;
+    select.appendChild(opt);
+
+    // Clear form
+    document.getElementById('customItemName').value = '';
+    nutrients.forEach(nutrient => {
+        const el = document.getElementById(`custom${nutrient.key}`);
+        if (el) el.value = '';
+    });
+    alert('تم إضافة الصنف بنجاح!');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// COPY FUNCTIONS
+// ══════════════════════════════════════════════════════════════════
+function copyTableToWord(period) {
+    const table = period === 4
+        ? document.getElementById('summaryTable')
+        : document.getElementById(`mealTable${period}`);
+
+    const clone = table.cloneNode(true);
+    clone.querySelectorAll('.quantity-control').forEach(cell => {
+        const inp = cell.querySelector('.quantity-input');
+        if (inp) cell.innerHTML = inp.value;
+    });
+    clone.querySelectorAll('tr').forEach(row => {
+        const cells = row.querySelectorAll('td, th');
+        if (cells.length > 0) cells[cells.length - 1].remove();
+    });
+    const wordStyle = `border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:8pt;line-height:1.1;margin:0;page-break-inside:avoid;`;
+    clone.setAttribute('style', wordStyle);
+    clone.querySelectorAll('th').forEach(th => {
+        th.setAttribute('style','background:#1a6b3a;color:white;padding:1px 2px;border:1px solid #000;font-size:8pt;text-align:center;line-height:1.1;margin:0;');
+    });
+    clone.querySelectorAll('td').forEach(td => {
+        td.setAttribute('style','padding:1px 2px;border:1px solid #000;font-size:8pt;text-align:center;line-height:1.1;margin:0;');
+    });
+    const wrapper = document.createElement('div');
+    wrapper.style.marginBottom = '50px';
+    wrapper.style.pageBreakAfter = 'always';
+    wrapper.appendChild(clone);
+    const div = document.createElement('div');
+    div.appendChild(wrapper);
+    document.body.appendChild(div);
+    const range = document.createRange();
+    range.selectNode(wrapper);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    document.body.removeChild(div);
+    alert('✅ تم نسخ الجدول بنجاح!');
+}
+
+function copyAllTablesToWord() {
+    const wrapper = document.createElement('div');
+    const tableIds = ['mealTable1', 'mealTable2', 'mealTable3', 'summaryTable'];
+    const tableNames = ['الفترة الأولى (الصباح)', 'الفترة الثانية (المساء)', 'الفترة الثالثة (الليل)', 'المتوسط اليومي'];
+    tableIds.forEach((tableId, index) => {
+        const table = document.getElementById(tableId);
+        const clone = table.cloneNode(true);
+        clone.querySelectorAll('.quantity-control').forEach(cell => {
+            const inp = cell.querySelector('.quantity-input');
+            if (inp) cell.innerHTML = inp.value;
+        });
+        clone.querySelectorAll('tr').forEach(row => {
+            const cells = row.querySelectorAll('td, th');
+            if (cells.length > 0) cells[cells.length - 1].remove();
+        });
+        const titleDiv = document.createElement('div');
+        titleDiv.innerHTML = `<strong>${tableNames[index]}</strong>`;
+        titleDiv.style.cssText = `font-size:10pt;margin-top:${index > 0 ? '30px' : '0'};margin-bottom:8px;font-family:Arial,sans-serif;`;
+        wrapper.appendChild(titleDiv);
+        clone.setAttribute('style','border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:8pt;line-height:1.1;margin:0;page-break-inside:avoid;');
+        clone.querySelectorAll('th').forEach(th => th.setAttribute('style','background:#1a6b3a;color:white;padding:1px 2px;border:1px solid #000;font-size:8pt;text-align:center;line-height:1.1;margin:0;'));
+        clone.querySelectorAll('td').forEach(td => td.setAttribute('style','padding:1px 2px;border:1px solid #000;font-size:8pt;text-align:center;line-height:1.1;margin:0;'));
+        wrapper.appendChild(clone);
+    });
+    const div = document.createElement('div');
+    div.appendChild(wrapper);
+    document.body.appendChild(div);
+    const range = document.createRange();
+    range.selectNode(wrapper);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    document.execCommand('copy');
+    document.body.removeChild(div);
+    alert('✅ تم نسخ جميع الجداول الأربعة بنجاح!');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+function init() {
+    // Build needs grid
+    const grid = document.getElementById('needsInputs');
+    nutrients.forEach(n => {
+        grid.innerHTML += `
+        <div class="need-item ${activeTargets[n.key]?'active':''}" id="item_${n.key}">
+            <input type="checkbox" ${activeTargets[n.key]?'checked':''} onchange="toggleNutrient('${n.key}',this.checked)">
+            <label>${n.label}</label>
+            <input type="number" value="${userNeeds[n.key]}" class="form-control form-control-sm" style="width:60px;padding:4px;" onchange="userNeeds['${n.key}']=parseFloat(this.value)||0;renderMealTable(1);renderMealTable(2);renderMealTable(3);renderSummaryTable()">
+        </div>`;
+    });
+
+    // Table headers
+    const headerHTML = '<th>الصنف</th><th>الوزن (جم)</th>' +
+        nutrients.map(n=>`<th>${n.label}</th>`).join('') + '<th>حذف</th>';
+    document.getElementById('tableHeader1').innerHTML = headerHTML;
+    document.getElementById('tableHeader2').innerHTML = headerHTML;
+    document.getElementById('tableHeader3').innerHTML = headerHTML;
+    document.getElementById('summaryHeader').innerHTML = '<th>الصنف</th><th>الوزن (جم)</th>' +
+        nutrients.map(n=>`<th>${n.label}</th>`).join('') + '<th>حذف</th>';
+
+    // Build search combos for periods 1–3
+    buildSearchCombo(1);
+    buildSearchCombo(2);
+    buildSearchCombo(3);
+
+    // Build regular select for period 4 only
+    const select4 = document.getElementById('foodSelect4');
+    select4.className = 'form-select form-select-sm';
+    foodRepo.forEach((f, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = f.name2 ? `${f.name} / ${f.name2}` : f.name;
+        if (f.layer === 'none') {
+            opt.disabled = true;
+            opt.style.backgroundColor = '#ffebee';
+            opt.style.color = '#c62828';
+            opt.style.fontWeight = 'bold';
+            opt.textContent = `🔴 ${opt.textContent}`;
+        }
+        select4.appendChild(opt);
+    });
+
+    buildCustomItemForm();
+    renderMealTable(1);
+    renderMealTable(2);
+    renderMealTable(3);
+    renderSummaryTable();
+}
+
+function toggleNutrient(key, checked) {
+    activeTargets[key] = checked;
+    document.getElementById('item_'+key).classList.toggle('active', checked);
+    renderMealTable(1);
+    renderMealTable(2);
+    renderMealTable(3);
+    renderSummaryTable();
+}
+
+init();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { getFirestore, doc, getDoc, updateDoc, onSnapshot, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAbaDNXqFU-Sqn2Bkt6lKpVK5HkPSiqdLE",
+  authDomain: "klia-90e67.firebaseapp.com",
+  projectId: "klia-90e67",
+  storageBucket: "klia-90e67.firebasestorage.app",
+  messagingSenderId: "336895341836",
+  appId: "1:336895341836:web:941e0fd57e5e51338a0529",
+  measurementId: "G-S2C5K7PS4S"
+};
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
+
+const LS_KEY = 'site_session_v1';
+const $ = id => document.getElementById(id);
+const idOf = e => e.trim().toLowerCase().replace(/\./g, '_');
+const isValid = d => d && d.isActive === true && d.expiryDate && d.expiryDate.toMillis() > Date.now();
+
+let session = null, unsub = null, hb = null, expiryMs = 0;
+
+function showMsg(t) { $('msg').textContent = t; $('msg').classList.toggle('d-none', !t); }
+
+/* ضع هنا كود موقعك الذي يجب أن يعمل بعد التحقق فقط */
+function onUnlocked() {
+  // مثال: loadMyData();
+}
+
+function lock(message) {
+  if (unsub) { unsub(); unsub = null; }
+  if (hb) { clearInterval(hb); hb = null; }
+  localStorage.removeItem(LS_KEY);
+  session = null;
+  $('siteContent').classList.add('d-none');
+  $('gate').classList.remove('d-none');
+  $('email').value = '';
+  showMsg(message || '');
+}
+
+function unlock(s, expiry) {
+  session = s; expiryMs = expiry;
+  localStorage.setItem(LS_KEY, JSON.stringify(s));
+  showMsg('');
+  $('gate').classList.add('d-none');
+  $('siteContent').classList.remove('d-none');
+  const ref = doc(db, 'users', s.id);
+
+  // مراقبة مباشرة: أي تغيير في الجلسة أو الحساب يطرد هذا الجهاز
+  unsub = onSnapshot(ref, snap => {
+    const d = snap.data();
+    if (!snap.exists()) return lock('تم حذف الحساب');
+    if (d.sessionId !== s.sid) return lock('تم تسجيل الدخول بهذا الحساب من جهاز آخر');
+    if (!isValid(d)) return lock('الحساب موقوف أو انتهى اشتراكه');
+    expiryMs = d.expiryDate.toMillis();
+  });
+
+  // نبض كل 30 ثانية + فحص انتهاء التاريخ
+  hb = setInterval(() => {
+    if (Date.now() > expiryMs) return lock('انتهى اشتراك الحساب');
+    updateDoc(ref, { lastSeen: serverTimestamp() }).catch(() => {});
+  }, 300000);
+
+  onUnlocked();
+}
+
+async function login() {
+  const email = $('email').value.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return showMsg('أدخل بريدًا إلكترونيًا صحيحًا');
+  $('enterBtn').disabled = true; $('enterTxt').textContent = 'جارٍ التحقق...'; showMsg('');
+  try {
+    const id = idOf(email), ref = doc(db, 'users', id);
+    const snap = await getDoc(ref);
+    if (!snap.exists())          return showMsg('هذا البريد غير مسجل');
+    const d = snap.data();
+    if (!d.isActive)             return showMsg('هذا الحساب موقوف');
+    if (!isValid(d))             return showMsg('انتهى اشتراك هذا الحساب');
+
+    const sid = (crypto.randomUUID && crypto.randomUUID()) || (Date.now() + '-' + Math.random().toString(36).slice(2));
+    await updateDoc(ref, { sessionId: sid, lastLogin: serverTimestamp(), lastSeen: serverTimestamp() });
+    unlock({ email, id, sid }, d.expiryDate.toMillis());
+  } catch (e) {
+    console.error(e);
+    showMsg('تعذر تسجيل الدخول، حاول مرة أخرى');
+  } finally {
+    $('enterBtn').disabled = false; $('enterTxt').textContent = 'دخول';
+  }
+}
+
+$('enterBtn').onclick = login;
+$('email').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+
+$('logoutBtn').onclick = async () => {
+  try {
+    if (session) {
+      const ref = doc(db, 'users', session.id);
+      const d = (await getDoc(ref)).data();
+      if (d && d.sessionId === session.sid) await updateDoc(ref, { sessionId: '', lastSeen: null });
+    }
+  } catch (e) {}
+  lock('');
+};
+
+/* ---------- بدء التشغيل ---------- */
+(async function init() {
+  try {
+    await signInAnonymously(auth);
+    const saved = JSON.parse(localStorage.getItem(LS_KEY) || 'null');
+    if (saved) {
+      const d = (await getDoc(doc(db, 'users', saved.id))).data();
+      if (d && d.sessionId === saved.sid && isValid(d)) { unlock(saved, d.expiryDate.toMillis()); }
+      else lock('انتهت الجلسة، سجّل الدخول من جديد');
+    }
+    $('enterBtn').disabled = false; $('enterTxt').textContent = 'دخول';
+  } catch (e) {
+    console.error(e);
+    $('enterTxt').textContent = 'خطأ في الاتصال';
+    showMsg('تأكد من تفعيل Anonymous في Authentication وإضافة الدومين في Authorized domains');
+  }
+})();
+</script>
+</body>
+</html>
